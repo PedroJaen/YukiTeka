@@ -14,7 +14,7 @@ Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecue
 | D-006 | `:app:shared` independiente de Android | Aprobada | 2026-12-11 | ADR-0001 |
 | D-007 | La web comparte contrato JSON, no código Kotlin | Aprobada | 2026-12-11 | ADR-0007 |
 | D-008 | Proyecto propietario; sin archivo `LICENSE` ni licencia de reutilización | Aprobada | 2026-12-11 | ADR-0007 |
-| D-009 | AGP 9.5.3, Gradle 9.6.1, Kotlin 2.4.21, Compose BOM 2026.12.00, Java 17 | Aprobada | 2026-12-11 | ADR-0002 |
+| D-009 | AGP 9.5.3, Gradle 9.6.1, Kotlin 2.4.21, Compose BOM 2026.06.01, Java 17 | Aprobada | 2026-12-11 | ADR-0002, D-029 |
 | D-010 | Build Tools seleccionada por AGP; no se fija `buildToolsVersion` | Aprobada | 2026-12-11 | ADR-0002 |
 | D-011 | Autores como lista de textos | Aprobada | 2026-12-11 | ADR-0003 |
 | D-012 | Editorial como texto | Aprobada | 2026-12-11 | ADR-0003 |
@@ -34,6 +34,8 @@ Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecue
 | D-026 | Git local: `main` vacío y documentación en `app/Fase-0-Documentacion`; sin remoto, push ni merge sin autorización | Aprobada | 2026-12-11 | `AGENTS.md` |
 | D-027 | La web se distribuye con Docker + Nginx en Fase 7 | Aprobada | 2026-12-11 | ADR-0007 |
 | D-028 | Publicidad AdMob solo con banners adaptativos y UMP, en Fase 5 | Aprobada | 2026-12-11 | ADR-0007 |
+| D-029 | Con `compileSdk 36` se fijan Compose BOM 2026.06.01, Lifecycle 2.10.0, Activity Compose 1.13.0 y Core KTX 1.18.0; se revisará al adoptar API 37 | Aprobada | 2026-12-11 | ADR-0002, `docs/BUILD.md` |
+| D-030 | El decodificador JSON rechaza propiedades desconocidas; el ejemplo se valida contra el esquema en pruebas JVM con networknt 3.0.9 | Aprobada | 2026-12-11 | ADR-0004, `docs/JSON_FORMAT.md` |
 
 ## 2. Decisiones pendientes de validación
 
@@ -41,12 +43,10 @@ Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecue
 |---|---|---|
 | P-001 | `appDataFolder` compartido entre Android y web | Prueba de concepto con la misma cuenta y proyecto |
 | P-002 | Mecanismo exacto de concurrencia de Drive | Validar ETag/`If-Match`, `headRevisionId` o alternativa |
-| P-003 | Compatibilidad Kotlin 2.4.21 con AGP 9.5.3 | Build mínimo en F1-01 |
-| P-004 | Versión de Build Tools elegida por AGP | Primer build en Fase 1 |
-| P-005 | Almacenamiento de portadas embebidas | Diseño en Fase 3 |
-| P-006 | OAuth web con orígenes variables | Resolver en Fases 6 y 7 |
-| P-007 | Política de purga de tombstones | Definir en Fase 3 |
-| P-008 | Sistema de despliegue/CI | Solo con autorización |
+| P-003 | Almacenamiento de portadas embebidas | Diseño en Fase 3 |
+| P-004 | OAuth web con orígenes variables | Resolver en Fases 6 y 7 |
+| P-005 | Política de purga de tombstones | Definir en Fase 3 |
+| P-006 | Sistema de despliegue/CI | Solo con autorización |
 
 ## 3. Índice de ADR
 

@@ -183,6 +183,91 @@ Commits de la rama:
 
 ---
 
+## 2026-12-11 — Fase 1: estructura Android, dominio y contrato JSON
+
+**Estado:** Fase 1 en revisión. Existe proyecto Gradle, dominio compartido, contrato JSON con pruebas y una aplicación Android mínima. No hay persistencia, autenticación ni sincronización.
+
+### Trabajo realizado
+
+- Creación del wrapper de Gradle 9.6.1 y del catálogo de versiones.
+- Creación de los módulos `:app:shared` (Kotlin/JVM puro) y `:app:android` (Compose).
+- Implementación del dominio: `Publication`, `LibraryDocument`, `PartialDate`, `Cover`, enumeraciones y metadatos.
+- Implementación de validaciones: identificadores ISBN/ISSN, publicaciones, biblioteca y errores tipados.
+- Implementación de DTOs, mappers, serialización JSON estricta y checksum SHA-256 canónico.
+- Definición de interfaces de repositorio, sincronización y autenticación sin implementaciones ficticias.
+- Aplicación Android mínima: `MainActivity`, tema claro/oscuro, pantalla placeholder, recursos en inglés y español e icono adaptativo.
+- Exclusión de copias de seguridad y extracción de datos.
+- Creación de `web/README.md` como marcador documental.
+- Actualización de la documentación afectada y de los ADR.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties` | Configuración raíz de Gradle |
+| `gradle/libs.versions.toml` | Catálogo de versiones |
+| `gradle/wrapper/*`, `gradlew`, `gradlew.bat` | Wrapper de Gradle 9.6.1 |
+| `app/shared/build.gradle.kts` | Módulo Kotlin/JVM y recursos de test |
+| `app/shared/src/main/kotlin/com/yukiteka/shared/` | Dominio, validaciones, JSON, interfaces |
+| `app/shared/src/test/kotlin/com/yukiteka/shared/` | 42 pruebas JVM |
+| `app/android/build.gradle.kts`, `app/android/lint.xml` | Módulo Android y lint |
+| `app/android/src/main/AndroidManifest.xml` | Manifiesto, backup y extracción |
+| `app/android/src/main/kotlin/com/yukiteka/android/` | `MainActivity`, tema y placeholder |
+| `app/android/src/main/res/` | Recursos, tema, iconos y backup |
+| `app/android/src/test/`, `app/android/src/androidTest/` | 2 pruebas unitarias y 2 instrumentadas |
+| `web/README.md` | Marcador del cliente web |
+| `docs/BUILD.md`, `docs/TESTING.md`, `docs/ARCHITECTURE.md` | Estado real de la Fase 1 |
+| `docs/DATA_MODEL.md`, `docs/JSON_FORMAT.md` | Implementación del contrato |
+| `docs/ROADMAP.md`, `docs/DECISIONS.md`, `docs/adr/ADR-0002-baseline-android.md` | Estado, D-029 y D-030 |
+| `README.md`, `.gitignore` | Estado del proyecto y exclusiones |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas de dominio y contrato | `.\gradlew.bat :app:shared:test` | 42 pruebas, 0 fallos |
+| Pruebas unitarias Android | `.\gradlew.bat :app:android:testDebugUnitTest` | 2 pruebas, 0 fallos |
+| Pruebas instrumentadas | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 2 pruebas en AVD API 37, 0 fallos |
+| Lint | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
+
+Desglose de pruebas JVM: `JsonSchemaValidationTest` 5, `LibraryJsonTest` 12, `IdentifiersTest` 6, `LibraryValidatorTest` 3, `PublicationValidatorTest` 16.
+
+Avisos de lint intencionados:
+
+- `OldTargetApi`: `targetSdk 36` mientras API 37 está disponible.
+- `GradleDependency`: existe un `compileSdk` más nuevo.
+
+### Problemas encontrados y resoluciones
+
+| Problema | Resolución |
+|---|---|
+| Compose BOM 2026.12.00 y Lifecycle 2.11.1 exigían `compileSdk 37` | Se fijaron Compose BOM 2026.06.01 y Lifecycle 2.10.0 (D-029) |
+| `android:name=".MainActivity"` no resolvía por el `namespace` | Se usó el nombre completo `com.yukiteka.android.MainActivity` |
+| Los iconos adaptativos en `mipmap-anydpi` no enlazaban | Se mantuvo `mipmap-anydpi-v26` y se ignoró `ObsoleteSdkInt` en `lint.xml` |
+| El decodificador aceptaba propiedades desconocidas | Se hizo estricto y se añadió prueba de rechazo (D-030) |
+
+### Limitaciones conocidas
+
+- No existe persistencia local ni CRUD.
+- No existe autenticación ni sincronización con Google Drive.
+- No existe proyecto web; `web/` solo contiene documentación.
+- El AVD utilizado es API 37; la aplicación compila contra API 36 con `minSdk 26`.
+- La compartición de `appDataFolder` entre Android y web sigue sin validar.
+
+### Git
+
+- Rama de trabajo: `app/Fase-1-Estructura-Android`.
+- Commits locales preparados en esta rama.
+- No se ha publicado nada en `origin` ni se ha fusionado en `main`; requiere autorización explícita.
+
+### Pendiente
+
+- Revisión y aprobación explícita de la Fase 1 por parte del usuario.
+- No iniciar la Fase 2 hasta la aprobación.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown

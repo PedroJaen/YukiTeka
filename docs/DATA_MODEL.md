@@ -1,6 +1,6 @@
 # Modelo de datos de YukiTeka
 
-> **Estado:** documentación de Fase 0. Modelo aprobado, todavía sin implementación de código. Este documento es la referencia del dominio y debe mantenerse alineado con `schemas/library.schema.json`.
+> **Estado:** Fase 1 en revisión. El modelo está implementado en `:app:shared` como dominio puro, con validaciones y sin dependencia de Android. No existe persistencia ni CRUD. Este documento es la referencia del dominio y debe mantenerse alineado con `schemas/library.schema.json`.
 
 ## 1. Principios
 
@@ -217,7 +217,26 @@ El checksum se calcula sobre la serialización canónica de `publications`, sin 
 9. Un registro con `deletedAt` no debe eliminarse físicamente del documento.
 10. Los textos no se recortan de forma destructiva: se valida el valor con `trim` sin perder el contenido original.
 
-## 12. Ejemplo
+## 12. Implementación en Fase 1
+
+El modelo vive en `app/shared/src/main/kotlin/com/yukiteka/shared/`:
+
+| Elemento | Archivo |
+|---|---|
+| Entidad y enumeraciones | `model/Publication.kt`, `model/PublicationType.kt`, `model/ReadingStatus.kt`, `model/Cover.kt`, `model/CoverKind.kt`, `model/PartialDate.kt` |
+| Documento de biblioteca | `model/LibraryDocument.kt`, `model/Generator.kt` |
+| Validaciones | `validation/PublicationValidator.kt`, `validation/LibraryValidator.kt`, `validation/Identifiers.kt` |
+| DTOs y serialización | `json/Dtos.kt`, `json/DtoMappers.kt`, `json/LibraryJson.kt` |
+| Checksum canónico | `json/LibraryChecksum.kt` |
+
+Notas:
+
+- `java.time.Instant` y `java.time.YearMonth` se usan desde la JVM; no se ha introducido ninguna dependencia de Android.
+- Los DTOs son internos y se mapean al dominio; el dominio no depende de `kotlinx.serialization`.
+- Las validaciones devuelven `List<ValidationIssue>` con campo, código y mensaje; no lanzan excepciones genéricas.
+- La persistencia, los repositorios reales y el CRUD se implementarán en la Fase 2.
+
+## 13. Ejemplo
 
 El ejemplo completo y válido está en:
 
@@ -227,10 +246,10 @@ El contrato formal está en:
 
 - `schemas/library.schema.json`
 
-## 13. Evolución del modelo
+## 14. Evolución del modelo
 
 - Cualquier campo nuevo debe ser opcional y tener un valor por defecto claro.
 - Si un cambio es incompatible, se incrementa `schemaVersion` y `minReaderVersion`.
 - Un cliente que no soporta la versión del documento no debe reescribirlo.
-- Los campos desconocidos se conservan al reescribir.
+- Los campos desconocidos de una versión compatible futura se conservarán al reescribir; en la versión 1 el esquema es estricto y el decodificador rechaza propiedades desconocidas.
 - Los cambios se registran en `docs/DECISIONS.md` y, si son arquitectónicos, en un ADR.

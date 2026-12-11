@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-> **Estado:** documentación de Fase 0. No existe código de aplicación ni pruebas automatizadas del producto. Solo se han ejecutado comprobaciones de sintaxis sobre los archivos JSON creados en esta fase.
+> **Estado:** Fase 1 en revisión. Existe proyecto Gradle y pruebas JVM, unitarias Android e instrumentadas ejecutadas. No hay persistencia, autenticación ni sincronización.
 
 ## 1. Principios
 
@@ -33,7 +33,7 @@
 | JVM | JUnit 4.13.2 |
 | Aserciones | JUnit + aserciones propias legibles |
 | Coroutines | `kotlinx-coroutines-test` |
-| JSON | `kotlinx.serialization` y un validador JSON Schema |
+| JSON | `kotlinx.serialization` y `com.networknt:json-schema-validator` 3.0.9 |
 | Android | AndroidX Test, Espresso y Compose UI Test |
 | Room | Pruebas instrumentadas y de migración |
 | Web | Vitest, Testing Library y Playwright (fase 6) |
@@ -59,16 +59,40 @@ Pendiente para la Fase 1:
 
 ### Fase 1
 
-- Validación del ejemplo contra `schemas/library.schema.json`.
-- Casos válidos e inválidos del esquema.
-- Modelo de dominio: creación, validación y serialización.
-- Fechas parciales y UTC.
-- ISBN/ISSN.
-- Contrato de repositorio sin implementaciones ficticias.
-- Build mínimo de Android.
-- Prueba de recursos de idioma.
-- Prueba de la pantalla placeholder.
-- Instalación en el AVD.
+Ejecutado realmente el 2026-12-11:
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Ejemplo contra el esquema | `JsonSchemaValidationTest` con networknt 3.0.9 y draft 2020-12 | 5 pruebas, 0 fallos |
+| Serialización y contrato | `LibraryJsonTest` | 12 pruebas, 0 fallos |
+| Identificadores ISBN/ISSN y rutas | `IdentifiersTest` | 6 pruebas, 0 fallos |
+| Validación de publicaciones | `PublicationValidatorTest` | 16 pruebas, 0 fallos |
+| Validación de la biblioteca | `LibraryValidatorTest` | 3 pruebas, 0 fallos |
+| Configuración Android | `BuildConfigurationTest` | 2 pruebas, 0 fallos |
+| Pantalla Compose | `PlaceholderScreenTest` en AVD API 37 | 2 pruebas, 0 fallos |
+| Lint | `:app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `:app:android:assembleDebug` | APK generado |
+| Arranque de la app | Prueba instrumentada de `MainActivity` | Correcto |
+
+Total: 42 pruebas JVM de `:app:shared`, 2 pruebas unitarias Android y 2 pruebas instrumentadas.
+
+Casos cubiertos:
+
+- El ejemplo JSON valida contra `schemas/library.schema.json`.
+- Se rechazan propiedades desconocidas, campos obligatorios ausentes, valoraciones fuera de rango y fechas con formato incorrecto.
+- El decodificador rechaza JSON inválido, formato no soportado y propiedades desconocidas.
+- Round-trip de codificación/decodificación sin pérdida.
+- Checksum determinista, sensible al contenido y estable con Unicode y con distinto orden de claves en mapas.
+- Validación de ISBN-10, ISBN-13, ISSN, BCP-47, fechas parciales, año bisiesto, rutas de portada y referencias de conflicto.
+- Recursos en inglés y español.
+- La pantalla placeholder muestra el nombre de la aplicación y el título traducido.
+
+Pendiente para fases posteriores:
+
+- Pruebas de Room, migraciones y CRUD (Fase 2).
+- Pruebas de sincronización con remoto falso (Fase 3).
+- Pruebas de importación y exportación completas (Fase 4).
+- Pruebas E2E de la web (Fase 6).
 
 ### Fase 2
 
@@ -129,7 +153,7 @@ Pendiente para la Fase 1:
 - Ningún dato personal real.
 - Ningún token ni credencial.
 
-## 6. Comandos previstos
+## 6. Comandos
 
 Windows:
 
@@ -155,7 +179,7 @@ docker compose build
 docker compose up -d
 ```
 
-Estos comandos no se han ejecutado en la Fase 0 porque el proyecto Gradle y la web todavía no existen. No se afirmará lo contrario.
+Estos comandos se han ejecutado en la Fase 1 sobre Windows, con `JAVA_HOME` apuntando a JDK 17. Los resultados están en `docs/SEGUIMIENTO.md` y en `docs/BUILD.md`.
 
 ## 7. Criterios de aceptación de pruebas
 
@@ -197,17 +221,15 @@ Se ejecutarán contra un remoto falso y cubrirán:
 
 ## 10. Integración continua
 
-- No se configura ningún servicio remoto en la Fase 0.
-- El proyecto no tiene repositorio remoto.
+- No se configura ningún servicio de CI remoto.
 - Si en el futuro se añade CI, se hará con autorización y sin publicar secretos.
-- Los comandos locales deben ser suficientes para validar cada fase.
+- Los comandos locales son la validación oficial de cada fase.
 
 ## 11. Limitaciones actuales
 
-- No existe código de aplicación.
-- No existe proyecto Gradle.
+- No existe persistencia local ni CRUD.
+- No existe autenticación ni sincronización.
 - No existe proyecto web.
-- No existe emulador probado con la aplicación.
-- El SDK Platform 36 no está instalado.
-- La validación manual del esquema está hecha; falta la prueba automatizada dentro del proyecto.
-- La sincronización no está implementada.
+- No hay pruebas de sincronización porque el motor no existe.
+- No hay pruebas de migraciones porque Room no se ha incorporado.
+- El AVD utilizado es API 37; la aplicación compila contra API 36 y tiene `minSdk 26`.

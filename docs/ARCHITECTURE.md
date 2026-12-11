@@ -1,6 +1,6 @@
 # Arquitectura de YukiTeka
 
-> **Estado:** documentación de Fase 0. No hay código de aplicación implementado todavía. Este documento describe la arquitectura aprobada y las decisiones que se aplicarán en las fases posteriores.
+> **Estado:** Fase 1 en revisión. Existe la estructura Gradle, el dominio compartido, el contrato JSON serializable y una aplicación Android mínima con Compose. No hay persistencia, autenticación ni sincronización. Las secciones que describen esas piezas indican en qué fase se implementarán.
 
 ## 1. Contexto y objetivos
 
@@ -76,10 +76,10 @@ YukiTeka/
 └── gradlew.bat
 ```
 
-La raíz Gradle estará en el directorio principal del repositorio. Los módulos serán:
+La raíz Gradle está en el directorio principal del repositorio. Los módulos son:
 
 - `:app:shared`: Kotlin/JVM puro. Contiene modelos de dominio, validaciones, normalización, consultas y DTOs del formato JSON. No depende de Android.
-- `:app:android`: aplicación Android con Compose, temas, navegación, persistencia Room y adaptadores de sincronización.
+- `:app:android`: aplicación Android con Compose, temas, navegación, persistencia Room y adaptadores de sincronización. En la Fase 1 solo incluye la pantalla placeholder, el tema y las pruebas.
 
 La web tendrá su propio proyecto TypeScript y compartirá el **contrato de datos** definido en `schemas/`, no el código Kotlin.
 
@@ -109,6 +109,8 @@ El dominio no depende de Android ni de Google.
 
 ### 5.3. Datos
 
+Pendiente de la Fase 2:
+
 - Entidades Room y DAOs.
 - Mappers entre entidades, dominio y DTOs JSON.
 - Repositorios locales.
@@ -134,6 +136,21 @@ Se implementará en la Fase 3.
 
 La publicidad se implementará en la Fase 5 y no contaminará el dominio.
 
+### 5.6. Implementado en la Fase 1
+
+| Paquete | Contenido |
+|---|---|
+| `com.yukiteka.shared.model` | Dominio puro: `Publication`, `LibraryDocument`, `PartialDate`, `Cover`, enumeraciones y metadatos |
+| `com.yukiteka.shared.validation` | `PublicationValidator`, `LibraryValidator`, `Identifiers` y errores tipados |
+| `com.yukiteka.shared.json` | DTOs internos, mappers, `LibraryJson` y checksum canónico |
+| `com.yukiteka.shared.repository` | Interfaces `PublicationRepository` y `LibraryRepository`, sin implementación |
+| `com.yukiteka.shared.sync` | Interfaz `SyncService` y errores tipados, sin implementación |
+| `com.yukiteka.shared.auth` | Interfaz `AuthService` y modelos de cuenta, sin implementación |
+| `com.yukiteka.android` | `MainActivity`, tema Compose y pantalla placeholder |
+| `com.yukiteka.android.ui` | Interfaz mínima con recursos en inglés y español |
+
+Las interfaces de repositorio, sincronización y autenticación existen para fijar los límites entre capas. No tienen implementaciones ficticias ni devuelven datos simulados.
+
 ## 6. Baseline Android
 
 | Elemento | Valor |
@@ -147,15 +164,15 @@ La publicidad se implementará en la Fase 5 y no contaminará el dominio.
 | AGP | 9.5.3 |
 | Gradle | 9.6.1 |
 | Kotlin | 2.4.21 |
-| Compose BOM | 2026.12.00 |
-| Build Tools | Seleccionada automáticamente por AGP; se documentará la utilizada |
+| Compose BOM | 2026.06.01 (ajustado; ver ADR-0002 y D-029) |
+| Build Tools | 36.0.0, seleccionada por AGP |
 
 Notas:
 
 - API 37 se actualizará cuando se considere estable. La decisión de usar 36 es deliberada para evitar una configuración preliminar.
 - AGP 9.5.3 soporta oficialmente hasta API 37, por lo que la actualización futura no requiere cambiar de AGP por este motivo.
-- La combinación exacta de Kotlin y AGP se validará con un build mínimo en la Fase 1.
-- El SDK Platform 36 no está instalado actualmente; es un requisito de la Fase 1.
+- La combinación Kotlin 2.4.21 + AGP 9.5.3 se validó con el build de la Fase 1.
+- El SDK Platform 36 se instaló el 2026-12-11.
 
 ## 7. Flujo de datos
 
@@ -350,9 +367,11 @@ La valoración personal nunca se rellenará desde una API externa. El usuario re
 
 | Área | Estado |
 |---|---|
-| Documentación | En revisión (Fase 0) |
-| Estructura Gradle | Planificada (Fase 1) |
-| Modelo de dominio | Planificado (Fase 1) |
+| Documentación | Fase 0 aprobada; Fase 1 en revisión |
+| Estructura Gradle | Implementada (Fase 1) |
+| Modelo de dominio | Implementado (Fase 1) |
+| Contrato JSON y validación | Implementados (Fase 1) |
+| App Compose mínima e i18n | Implementadas (Fase 1) |
 | Room | Planificado (Fase 2) |
 | Google Drive | Planificado (Fase 3) |
 | Web | Planificada (Fase 6) |

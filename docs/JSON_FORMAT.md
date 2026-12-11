@@ -1,6 +1,6 @@
 # Formato JSON de YukiTeka
 
-> **Estado:** documentación de Fase 0. El contrato está definido, pero todavía no existe código que lo serialice ni que lo valide formalmente. La validación con un validador de JSON Schema se ejecutará en la Fase 1.
+> **Estado:** Fase 1 en revisión. El contrato está definido, existe serialización en `:app:shared` y el ejemplo se valida contra el esquema en pruebas JVM. La escritura remota y la importación real todavía no existen.
 
 ## 1. Propósito
 
@@ -153,12 +153,14 @@ Ejemplo:
 
 La lógica completa está en `docs/SYNC.md`.
 
-## 9. Campos desconocidos
+## 9. Campos desconocidos y compatibilidad
 
-- Un cliente que lee una versión compatible debe conservar los campos que no conoce al reescribir.
-- La serialización de ida y vuelta no debe perder datos.
-- Para ello, los DTOs de lectura conservan un mapa de campos adicionales cuando sea necesario.
-- No se usa `additionalProperties: false` en el esquema como excusa para descartar datos de versiones futuras; el esquema actual es estricto para la versión 1, y la compatibilidad se gestiona por versión.
+- La versión 1 del esquema es estricta: todos los objetos usan `additionalProperties: false`.
+- El decodificador de la versión 1 rechaza las propiedades desconocidas en lugar de descartarlas en silencio.
+- Leer y reescribir un documento no debe perder datos.
+- Si una versión futura introduce campos nuevos y mantiene `minReaderVersion` en 1, el lector de la versión 1 deberá conservarlos mediante un mapa de campos adicionales antes de reescribir.
+- Esa conservación se implementará junto con la primera versión compatible que la necesite; no se simula ahora.
+- La compatibilidad se gestiona por `schemaVersion` y `minReaderVersion`, no relajando el esquema de la versión 1.
 
 ## 10. Importación y exportación
 
@@ -205,11 +207,12 @@ Ejecutado en Fase 0:
 - El esquema y el ejemplo son JSON sintácticamente válidos (`ConvertFrom-Json`).
 - El ejemplo se validó formalmente contra el esquema con `ajv-cli` 5 y `ajv-formats` 3, draft 2020-12, y el resultado fue **válido**.
 
-Pendiente para la Fase 1:
+Ejecutado en Fase 1:
 
-- Incorporar la validación a una prueba JVM automatizada del proyecto Gradle.
-- Añadir casos inválidos para comprobar que el validador rechaza datos incorrectos.
-- No se afirmará que existe una prueba automatizada del proyecto hasta que se cree y se ejecute.
+- La validación se incorporó a `:app:shared` como prueba JVM automatizada con `com.networknt:json-schema-validator` 3.0.9 y dialecto 2020-12.
+- `JsonSchemaValidationTest` comprueba 5 casos: ejemplo válido, valoración fuera de rango, campo obligatorio ausente, propiedad desconocida y fecha con formato incorrecto.
+- `LibraryJsonTest` comprueba la serialización, el rechazo de JSON inválido o no soportado y la estabilidad del checksum.
+- Resultado real: 42 pruebas JVM, 0 fallos.
 
 ## 13. Decisiones relacionadas
 

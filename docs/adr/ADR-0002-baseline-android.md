@@ -21,7 +21,7 @@ Hay que fijar versiones estables y compatibles antes de crear el proyecto Gradle
 | AGP | 9.5.3 |
 | Gradle | 9.6.1 |
 | Kotlin | 2.4.21 |
-| Compose BOM | 2026.12.00 |
+| Compose BOM | 2026.06.01 (ajustado en Fase 1) |
 | Build Tools | Seleccionada por AGP; no se fija |
 
 Notas:
@@ -40,10 +40,31 @@ Notas:
 
 ## Consecuencias
 
-- El proyecto necesita Android SDK Platform 36, que aún no está instalado.
-- La versión real de Build Tools se documentará tras el primer build.
+- El proyecto necesita Android SDK Platform 36, instalado el 2026-12-11.
+- La versión real de Build Tools se documenta tras el primer build: 36.0.0.
 - La actualización a API 37 será una tarea futura con pruebas completas.
 - El `applicationId` no debe cambiarse después de publicar; se considera definitivo.
+
+## Actualización tras la validación de la Fase 1
+
+Fecha: 2026-12-11.
+
+El build real confirmó que Kotlin 2.4.21 funciona con AGP 9.5.3 y que Build Tools 36.0.0 es la versión elegida por AGP. También reveló una incompatibilidad entre `compileSdk 36` y las versiones inicialmente previstas:
+
+- Compose UI 1.13.x (Compose BOM 2026.11.01 y 2026.12.00) exige `compileSdk 37.1`.
+- Material3 1.5.0 exige `compileSdk 37`.
+- Lifecycle 2.11.x exige `compileSdk 37`.
+
+Para mantener el `compileSdk 36` aprobado se fijaron:
+
+| Elemento | Valor ajustado | `compileSdk` mínimo |
+|---|---|---|
+| Compose BOM | 2026.06.01 (UI 1.11.4, Material3 1.4.0) | 35 |
+| Lifecycle | 2.10.0 | 34/35 |
+| Activity Compose | 1.13.0 | 36 |
+| Core KTX | 1.18.0 | 36 |
+
+Estas versiones se revisarán al adoptar API 37. La decisión queda registrada como D-029 en `docs/DECISIONS.md`.
 
 ## Referencias
 

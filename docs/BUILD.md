@@ -1,17 +1,18 @@
 # Compilación y entorno
 
-> **Estado:** documentación de Fase 0. No existe proyecto Gradle ni código compilable. Los comandos de este documento son los previstos para la Fase 1 y no se han ejecutado todavía.
+> **Estado:** Fase 1 en revisión. Existe proyecto Gradle, los módulos `:app:shared` y `:app:android` y una aplicación Compose mínima. No hay persistencia, autenticación ni sincronización. Los comandos de este documento se han ejecutado en Windows; los resultados reales están en `docs/SEGUIMIENTO.md`.
 
 ## 1. Requisitos
 
 | Requisito | Versión | Estado local |
 |---|---|---|
-| JDK | 17 | Instalado (17.0.8) |
+| JDK | 17 | Instalado (17.0.8) en `C:\Program Files\Java\jdk-17` |
 | Android Studio | 2026.2.2 o compatible | Instalado |
-| Android SDK Platform | 36 | **No instalado** (solo `android-37.0`) |
-| Android SDK Build Tools | Compatible con AGP | `36.0.0` instalado |
-| Android SDK Command-line Tools | Necesarias para `sdkmanager` | Directorio vacío |
-| Gradle | 9.6.1 (wrapper) | Pendiente de crear en Fase 1 |
+| Android SDK Platform | 36 | Instalado (`platforms/android-36`) |
+| Android SDK Platform | 37 | Instalado (`platforms/android-37.0`), no usado para compilar |
+| Android SDK Build Tools | Compatible con AGP | `36.0.0` instalada |
+| Android SDK Command-line Tools | Necesarias para `sdkmanager` | Instaladas (`cmdline-tools/latest`, 19.0) |
+| Gradle | 9.6.1 (wrapper) | Creado en Fase 1 |
 | Emulador o dispositivo | API 26+ | AVD `Medium_Phone_API_37.0` disponible |
 | Node.js | 24.x | Instalado (24.22.1), solo para la futura web |
 | Docker | 28.x / Compose 2.33 | Instalado, solo para la futura web |
@@ -29,8 +30,11 @@
 | AGP | 9.5.3 |
 | Gradle | 9.6.1 |
 | Kotlin | 2.4.21 |
-| Compose BOM | 2026.12.00 |
-| Build Tools | Seleccionada por AGP; se documentará la utilizada |
+| Compose BOM | 2026.06.01 |
+| Activity Compose | 1.13.0 |
+| Lifecycle | 2.10.0 |
+| Core KTX | 1.18.0 |
+| Build Tools | 36.0.0, seleccionada por AGP |
 
 ### 2.1. API 37
 
@@ -39,29 +43,40 @@
 - La actualización a API 37 se hará cuando se confirme estable y se pruebe el build completo.
 - La actualización implicará revisar dependencias y volver a ejecutar pruebas.
 
-### 2.2. Build Tools
+### 2.2. Ajuste de versiones por `compileSdk 36`
+
+El baseline inicial fijaba Compose BOM 2026.12.00 y Lifecycle 2.11.1. Esas versiones exigen compilar contra API 37:
+
+- Compose UI 1.13.x (BOM 2026.11.01 y 2026.12.00) requiere `compileSdk 37.1`.
+- Material3 1.5.0 (BOM 2026.11.01 y 2026.12.00) requiere `compileSdk 37`.
+- Lifecycle 2.11.x requiere `compileSdk 37`.
+
+Para mantener el `compileSdk 36` aprobado se fijaron versiones compatibles:
+
+- Compose BOM **2026.06.01** (Compose UI 1.11.4, Material3 1.4.0; mínimo `compileSdk 35`).
+- Lifecycle **2.10.0** (mínimo `compileSdk 35`).
+- Activity Compose **1.13.0** (mínimo `compileSdk 36`).
+- Core KTX **1.18.0** (mínimo `compileSdk 36`).
+
+La decisión está registrada en ADR-0002 y en `docs/DECISIONS.md` (D-029). Cuando se adopte API 37 se revisarán de nuevo estas versiones.
+
+### 2.3. Build Tools
 
 - No se fija `buildToolsVersion` en Gradle.
-- AGP 9.5.3 elige una versión compatible.
-- La versión finalmente usada se documentará tras el primer build de la Fase 1.
+- AGP 9.5.3 eligió la versión instalada `36.0.0`.
 - Si AGP requiere una versión no instalada, se instalará con el SDK Manager.
 
 ## 3. SDK Platform 36
 
-Actualmente solo está instalada `android-37.0`. Para compilar con `compileSdk 36` se necesita `platforms;android-36`.
-
-Opciones:
-
-1. Abrir Android Studio → SDK Manager → instalar **Android 16 (API 36)**.
-2. Instalar las command-line tools y ejecutar:
+La plataforma se instaló el 2026-12-11 con las command-line tools:
 
 ```powershell
 sdkmanager "platforms;android-36" "build-tools;36.0.0"
 ```
 
-El directorio `cmdline-tools` está vacío, por lo que la opción 1 es la más directa. No se instala nada en la Fase 0.
+`sdkmanager` 19.0 mostró un aviso sobre versiones de XML del SDK, pero la instalación terminó correctamente. `platforms/android-36` existe y el build la usa.
 
-## 4. Estructura Gradle prevista
+## 4. Estructura Gradle
 
 ```text
 settings.gradle.kts
@@ -77,50 +92,61 @@ gradlew.bat
 app/
   shared/
     build.gradle.kts
-    src/main/kotlin/com/yukiteka/shared/...
-    src/test/kotlin/com/yukiteka/shared/...
+    src/main/kotlin/com/yukiteka/shared/
+      model/          # Dominio puro
+      json/           # DTOs, serialización y checksum
+      validation/     # Validaciones del dominio
+      repository/     # Interfaces de repositorio
+      sync/           # Interfaces de sincronización
+      auth/           # Interfaces de autenticación
+    src/test/kotlin/com/yukiteka/shared/
   android/
     build.gradle.kts
+    lint.xml
     src/main/AndroidManifest.xml
-    src/main/kotlin/com/yukiteka/android/...
-    src/main/res/...
-    src/test/...
-    src/androidTest/...
+    src/main/kotlin/com/yukiteka/android/
+      MainActivity.kt
+      ui/             # Pantalla placeholder y tema
+    src/main/res/     # Inglés, español, tema e iconos
+    src/test/         # Pruebas unitarias de configuración
+    src/androidTest/  # Pruebas de interfaz con Compose
 ```
+
+`schemas/` se incluye como recurso de test de `:app:shared`, de modo que la prueba del contrato usa los mismos archivos versionados que los clientes.
 
 ## 5. Kotlin y AGP 9
 
-- AGP 9 integra Kotlin en el plugin de Android.
-- `:app:android` no aplicará `org.jetbrains.kotlin.android`.
-- Se aplicará `org.jetbrains.kotlin.plugin.compose` con la versión de Kotlin.
-- `:app:shared` usará `org.jetbrains.kotlin.jvm`.
+- AGP 9 integra Kotlin en el plugin de Android; la combinación se validó con el build real.
+- `:app:android` no aplica `org.jetbrains.kotlin.android`.
+- `:app:android` aplica `org.jetbrains.kotlin.plugin.compose`.
+- `:app:shared` aplica `org.jetbrains.kotlin.jvm` y `org.jetbrains.kotlin.plugin.serialization`.
 - La versión de Kotlin se declara una sola vez en `gradle/libs.versions.toml`.
-- No se duplican plugins ni versiones.
-- La combinación se valida con un build mínimo antes de continuar.
+- `:app:shared` usa `jvmToolchain(17)` y no depende de Android.
 
-## 6. Dependencias previstas
+## 6. Dependencias
 
-| Dependencia | Versión | Fase |
-|---|---|---|
-| Compose BOM | 2026.12.00 | 1 |
-| Activity Compose | 1.13.0 | 1 |
-| Lifecycle | 2.11.1 | 1 |
-| Navigation Compose | 2.10.2 | 2 |
-| kotlinx.serialization | 1.13.0 | 1 |
-| kotlinx.coroutines | 1.11.0 | 1 |
-| Room | 2.8.5 | 2 |
-| JUnit | 4.13.2 | 1 |
-| AndroidX Test | Última estable compatible | 2 |
-| JSON Schema Validator | 3.0.9 (solo test) | 1 |
+| Dependencia | Versión | Módulo | Fase |
+|---|---|---|---|
+| Compose BOM | 2026.06.01 | `:app:android` | 1 |
+| Activity Compose | 1.13.0 | `:app:android` | 1 |
+| Lifecycle Runtime KTX | 2.10.0 | `:app:android` | 1 |
+| Core KTX | 1.18.0 | `:app:android` | 1 |
+| kotlinx.serialization | 1.13.0 | `:app:shared` | 1 |
+| kotlinx.coroutines | 1.11.0 | `:app:shared` | 1 |
+| JUnit | 4.13.2 | Ambos | 1 |
+| JSON Schema Validator (networknt) | 3.0.9 | `:app:shared` (solo test) | 1 |
+| AndroidX Test Ext JUnit | 1.3.0 | `:app:android` (androidTest) | 1 |
+| AndroidX Test Runner | 1.7.0 | `:app:android` (androidTest) | 1 |
+| Espresso Core | 3.7.0 | `:app:android` (androidTest) | 1 |
+| Navigation Compose | 2.10.2 | Pendiente | 2 |
+| Room | 2.8.5 | Pendiente | 2 |
 
-Las versiones se revisarán antes de fijarlas y se documentarán en el catálogo de versiones.
+Las versiones se declaran en `gradle/libs.versions.toml`.
 
 ## 7. Comandos
 
-Cuando exista el wrapper:
-
 ```powershell
-# Compilar y probar el dominio
+# Compilar y probar el dominio y el contrato
 .\gradlew.bat :app:shared:test
 
 # Pruebas unitarias Android
@@ -139,17 +165,21 @@ Cuando exista el wrapper:
 .\gradlew.bat build
 ```
 
-Estos comandos no se han ejecutado en la Fase 0.
+En Windows, `JAVA_HOME` debe apuntar a un JDK 17 válido. En este equipo:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
+```
 
 ## 8. Variantes
 
 | Variante | Uso | Publicidad | Firma |
 |---|---|---|---|
-| `debug` | Desarrollo y pruebas | IDs de prueba | Debug |
-| `releaseStaging` | Pruebas de release | IDs de prueba | Pendiente de Fase 5 |
-| `release` | Producción | IDs reales | Pendiente de Fase 5 |
+| `debug` | Desarrollo y pruebas | Sin publicidad | Debug |
+| `releaseStaging` | Pruebas de release | Pendiente de Fase 5 | Pendiente de Fase 5 |
+| `release` | Producción | Pendiente de Fase 5 | Pendiente de Fase 5 |
 
-- Las variantes se configurarán en la Fase 5.
+- Las variantes de publicación se configurarán en la Fase 5.
 - No se crean claves de firma ahora.
 - Los secretos se gestionan fuera del repositorio.
 
@@ -160,26 +190,33 @@ Estos comandos no se han ejecutado en la Fase 0.
 - Evitar rutas con caracteres problemáticos.
 - Los finales de línea se normalizan con `.gitattributes`.
 - El wrapper de Gradle debe conservar LF en `gradlew`.
+- `local.properties` contiene la ruta local del SDK y no se versiona.
 
 ## 10. Problemas conocidos
 
 | Problema | Estado | Solución |
 |---|---|---|
-| SDK Platform 36 no instalada | Bloquea el build de Fase 1 | Instalar con SDK Manager |
-| `cmdline-tools` vacío | Impide `sdkmanager` directo | Instalar command-line tools o usar Android Studio |
-| Sin proyecto Gradle | Esperado en Fase 0 | Crear en Fase 1 |
-| Sin repositorio remoto | Decisión del usuario | No configurar sin autorización |
+| SDK Platform 36 no instalada | Resuelto el 2026-12-11 | Instalada con `sdkmanager` |
+| `cmdline-tools` vacío | Resuelto el 2026-12-11 | Instaladas las command-line tools 19.0 |
+| Compose BOM 2026.12.00 exige `compileSdk 37` | Resuelto | Fijado Compose BOM 2026.06.01 |
+| Lifecycle 2.11.1 exige `compileSdk 37` | Resuelto | Fijado Lifecycle 2.10.0 |
+| Icono adaptativo en `mipmap-anydpi` no enlaza | Documentado | Se mantiene `mipmap-anydpi-v26` y se ignora `ObsoleteSdkInt` en `lint.xml` |
+| Lint avisa de `targetSdk 36` y de API 37 disponible | Intencionado | Se actualizará en una fase posterior con pruebas completas |
 
 ## 11. Registro de builds
 
 | Fecha | Fase | Comando | Resultado |
 |---|---|---|---|
-| 2026-12-11 | 0 | — | No se ejecutó ningún build; no existe proyecto Gradle |
-
-Las filas se añadirán con resultados reales en fases posteriores.
+| 2026-12-11 | 1 | `gradle wrapper --gradle-version 9.6.1` | Correcto |
+| 2026-12-11 | 1 | `.\gradlew.bat :app:shared:test` | 42 pruebas, 0 fallos |
+| 2026-12-11 | 1 | `.\gradlew.bat :app:android:testDebugUnitTest` | 2 pruebas, 0 fallos |
+| 2026-12-11 | 1 | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| 2026-12-11 | 1 | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
+| 2026-12-11 | 1 | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 2 pruebas en AVD API 37, 0 fallos |
 
 ## 12. Decisiones relacionadas
 
-- ADR-0002: baseline Android.
-- `docs/TESTING.md`: pruebas.
+- ADR-0001: estructura del repositorio y módulos.
+- ADR-0002: baseline Android y toolchain.
+- `docs/TESTING.md`: estrategia y resultados de pruebas.
 - `docs/SECURITY_PRIVACY.md`: secretos y firma.

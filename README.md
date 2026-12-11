@@ -9,7 +9,7 @@ El proyecto se compone de dos clientes que compartirán la misma biblioteca medi
 
 La aplicación será gratuita para el usuario y podrá monetizarse mediante publicidad discreta, sin interrumpir la navegación ni la lectura.
 
-> **Estado actual:** Fase 0 — planificación y documentación. Todavía no existe código ejecutable. La documentación está pendiente de la revisión final del usuario.
+> **Estado actual:** Fase 0 aprobada; Fase 1 en revisión. Existe estructura Gradle, dominio compartido, contrato JSON con pruebas y una aplicación Android mínima. Todavía no hay persistencia ni sincronización. La Fase 1 está pendiente de la revisión del usuario.
 
 ---
 
@@ -44,8 +44,8 @@ Además de ser una aplicación real, YukiTeka sirve como **demostración prácti
 
 | Fase | Descripción | Estado |
 |---|---|---|
-| 0 | Análisis, arquitectura y documentación | En revisión |
-| 1 | Estructura Android y modelo de datos | Planificada |
+| 0 | Análisis, arquitectura y documentación | Aprobada |
+| 1 | Estructura Android, dominio y contrato JSON | En revisión |
 | 2 | Persistencia local Room y CRUD | Planificada |
 | 3 | Autenticación Google y sincronización Drive | Planificada |
 | 4 | Funcionalidades completas Android | Planificada |
@@ -59,38 +59,41 @@ El detalle está en [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 
-## Estructura prevista
+## Estructura
 
 ```text
 YukiTeka/
 ├── app/
-│   ├── android/          # Aplicación Android (Compose, Room)
+│   ├── android/          # Aplicación Android (Compose)
 │   └── shared/           # Dominio y contrato JSON en Kotlin/JVM
-├── web/                  # Aplicación web React + TypeScript (Fase 6)
+├── web/                  # Marcador documental; React + TypeScript en Fase 6
 ├── docs/                 # Documentación del proyecto
 ├── schemas/              # JSON Schema del formato de biblioteca
+├── gradle/               # Catálogo de versiones y wrapper
 ├── AGENTS.md
 ├── README.md
 └── ...
 ```
 
-La estructura definitiva se creará en la Fase 1. La web no se crea hasta la Fase 6.
+La web no se crea hasta la Fase 6. `web/` solo contiene documentación en la Fase 1.
 
 ---
 
-## Tecnologías previstas
+## Tecnologías
 
 ### Android
 
 - Kotlin.
 - Jetpack Compose.
 - Material Design 3.
-- Room.
 - Coroutines y Flow.
 - Arquitectura por capas.
 - Gradle con Kotlin DSL.
+- Room: previsto para la Fase 2.
 
 ### Web
+
+Previstas para la Fase 6:
 
 - React.
 - TypeScript.
@@ -99,6 +102,8 @@ La estructura definitiva se creará en la Fase 1. La web no se crea hasta la Fas
 - Docker y Nginx para la distribución.
 
 ### Sincronización
+
+Prevista para la Fase 3:
 
 - Google Authentication.
 - Google Drive API.
@@ -128,11 +133,9 @@ La estructura definitiva se creará en la Fase 1. La web no se crea hasta la Fas
 
 ## Requisitos de desarrollo
 
-La Fase 1 necesitará:
-
 - JDK 17.
 - Android Studio.
-- Android SDK Platform 36 (pendiente de instalar).
+- Android SDK Platform 36.
 - Android SDK Build Tools compatible, seleccionada por AGP.
 - Gradle 9.6.1 mediante wrapper.
 - Un emulador o dispositivo Android.

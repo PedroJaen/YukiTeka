@@ -1,6 +1,6 @@
 # Roadmap de YukiTeka
 
-> **Estado:** Fase 0 en revisión. Las fases 1–9 están planificadas y no implementadas. Cada fase requiere la aprobación del usuario antes de comenzar la siguiente.
+> **Estado:** Fase 0 aprobada el 2026-12-11. Fase 1 en revisión. Las fases 2–9 están planificadas y no implementadas. Cada fase requiere la aprobación del usuario antes de comenzar la siguiente.
 
 ## 1. Reglas del roadmap
 
@@ -14,8 +14,8 @@
 
 | Fase | Nombre | Estado |
 |---|---|---|
-| 0 | Análisis, arquitectura y documentación | En revisión |
-| 1 | Estructura Android, dominio y contrato JSON | Planificada |
+| 0 | Análisis, arquitectura y documentación | Aprobada |
+| 1 | Estructura Android, dominio y contrato JSON | En revisión |
 | 2 | Persistencia local Room y CRUD | Planificada |
 | 3 | Autenticación Google y sincronización Drive | Planificada |
 | 4 | Funcionalidades completas Android | Planificada |
@@ -106,6 +106,23 @@
 - `web/` solo contiene documentación.
 - Las pruebas y el build se han ejecutado y documentado.
 - El usuario revisa y aprueba.
+
+### Resultado de la ejecución (2026-12-11)
+
+| Criterio | Evidencia | Estado |
+|---|---|---|
+| Compila con JDK 17 y AGP 9.5.3 | `:app:android:assembleDebug` correcto | Cumplido |
+| `:app:shared` independiente de Android | Solo Kotlin/JVM, `java.time` y kotlinx | Cumplido |
+| Ejemplo validado contra el esquema | `JsonSchemaValidationTest`, 5 pruebas | Cumplido |
+| App arrancable con placeholder | 2 pruebas instrumentadas en AVD API 37 | Cumplido |
+| Inglés y español | `values/` y `values-es/` | Cumplido |
+| Sin CRUD simulado ni datos ficticios | Solo dominio, DTOs, validaciones e interfaces | Cumplido |
+| Sin Drive, Room ni AdMob | Dependencias revisadas | Cumplido |
+| `web/` solo documentación | `web/README.md` | Cumplido |
+| Pruebas y build ejecutados | 42 JVM + 2 unitarias + 2 instrumentadas; lint 0 errores | Cumplido |
+| Aprobación del usuario | Pendiente | Pendiente |
+
+El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO.md`.
 
 ---
 
