@@ -168,14 +168,17 @@ Commits de la rama:
 | Ausencia de secretos en el cambio | Revisión del diff | Correcto: sin credenciales ni tokens |
 | Estado del árbol de trabajo | `git status --short` | Solo `README.md` y `docs/SEGUIMIENTO.md` modificados |
 
+### Publicación
+
+- Commit `fe7de99 docs: highlight AI-assisted development` publicado en `origin/main` el 2026-12-11, tras autorización explícita del usuario.
+- `main` quedó sincronizada con `origin/main`.
+
 ### Limitaciones conocidas
 
-- El cambio está pendiente de aprobación y publicación en GitHub.
 - Se mantienen las limitaciones de la Fase 0: no existe código, proyecto Gradle, Room, sincronización ni autenticación.
 
 ### Pendiente
 
-- Autorización explícita del usuario para publicar el commit en `origin/main`.
 - Aprobación explícita de la Fase 1.
 
 ---
