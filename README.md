@@ -1,0 +1,145 @@
+# YukiTeka
+
+**YukiTeka** es una aplicación para gestionar una biblioteca personal de libros, cómics, mangas, revistas y otras publicaciones.
+
+El proyecto se compone de dos clientes que compartirán la misma biblioteca mediante Google Drive:
+
+- Aplicación Android nativa.
+- Aplicación web con funcionalidades equivalentes.
+
+La aplicación será gratuita para el usuario y podrá monetizarse mediante publicidad discreta, sin interrumpir la navegación ni la lectura.
+
+> **Estado actual:** Fase 0 — planificación y documentación. Todavía no existe código ejecutable. La documentación está pendiente de la revisión final del usuario.
+
+---
+
+## Objetivos
+
+- Gestionar publicaciones de distintos tipos con un modelo común y flexible.
+- Permitir crear, consultar, modificar, eliminar, buscar, filtrar y ordenar publicaciones.
+- Registrar el estado de lectura y la valoración personal.
+- Mantener la biblioteca disponible sin conexión en cada dispositivo.
+- Sincronizar Android y web mediante la carpeta privada `appDataFolder` de Google Drive.
+- Soportar Unicode y distintos sistemas de escritura: español, inglés, japonés, chino, ruso y otros.
+- Internacionalizar la interfaz, inicialmente en inglés y español de España.
+- Preparar una futura integración con APIs bibliográficas externas.
+- Preparar la publicación en Google Play y una distribución web mediante Docker.
+
+---
+
+## Estado por fases
+
+| Fase | Descripción | Estado |
+|---|---|---|
+| 0 | Análisis, arquitectura y documentación | En revisión |
+| 1 | Estructura Android y modelo de datos | Planificada |
+| 2 | Persistencia local Room y CRUD | Planificada |
+| 3 | Autenticación Google y sincronización Drive | Planificada |
+| 4 | Funcionalidades completas Android | Planificada |
+| 5 | Publicación y AdMob | Planificada |
+| 6 | Aplicación web | Planificada |
+| 7 | Docker y distribución web | Planificada |
+| 8 | APIs bibliográficas externas | Planificada |
+| 9 | Estabilización y mejoras | Planificada |
+
+El detalle está en [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+---
+
+## Estructura prevista
+
+```text
+YukiTeka/
+├── app/
+│   ├── android/          # Aplicación Android (Compose, Room)
+│   └── shared/           # Dominio y contrato JSON en Kotlin/JVM
+├── web/                  # Aplicación web React + TypeScript (Fase 6)
+├── docs/                 # Documentación del proyecto
+├── schemas/              # JSON Schema del formato de biblioteca
+├── AGENTS.md
+├── README.md
+└── ...
+```
+
+La estructura definitiva se creará en la Fase 1. La web no se crea hasta la Fase 6.
+
+---
+
+## Tecnologías previstas
+
+### Android
+
+- Kotlin.
+- Jetpack Compose.
+- Material Design 3.
+- Room.
+- Coroutines y Flow.
+- Arquitectura por capas.
+- Gradle con Kotlin DSL.
+
+### Web
+
+- React.
+- TypeScript.
+- Vite.
+- IndexedDB.
+- Docker y Nginx para la distribución.
+
+### Sincronización
+
+- Google Authentication.
+- Google Drive API.
+- Carpeta privada `appDataFolder`.
+- Formato JSON versionado.
+- Sincronización local-first.
+
+---
+
+## Documentación
+
+- [`AGENTS.md`](AGENTS.md) — reglas permanentes para agentes.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — arquitectura y decisiones técnicas.
+- [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) — modelo de datos.
+- [`docs/JSON_FORMAT.md`](docs/JSON_FORMAT.md) — formato de intercambio.
+- [`docs/SYNC.md`](docs/SYNC.md) — estrategia de sincronización.
+- [`docs/SECURITY_PRIVACY.md`](docs/SECURITY_PRIVACY.md) — seguridad y privacidad.
+- [`docs/I18N.md`](docs/I18N.md) — internacionalización.
+- [`docs/TESTING.md`](docs/TESTING.md) — estrategia de pruebas.
+- [`docs/BUILD.md`](docs/BUILD.md) — compilación y requisitos.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — fases y planificación.
+- [`docs/SEGUIMIENTO.md`](docs/SEGUIMIENTO.md) — estado real del desarrollo.
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) — decisiones arquitectónicas.
+- [`schemas/library.schema.json`](schemas/library.schema.json) — contrato JSON.
+
+---
+
+## Requisitos de desarrollo
+
+La Fase 1 necesitará:
+
+- JDK 17.
+- Android Studio.
+- Android SDK Platform 36 (pendiente de instalar).
+- Android SDK Build Tools compatible, seleccionada por AGP.
+- Gradle 9.6.1 mediante wrapper.
+- Un emulador o dispositivo Android.
+
+Los detalles y las versiones aprobadas están en [`docs/BUILD.md`](docs/BUILD.md).
+
+---
+
+## Contacto
+
+Correo oficial del proyecto: **nagasiaes@gmail.com**
+
+Este correo se utilizará también en la futura ficha de Google Play y en la política de privacidad.
+
+---
+
+## Propiedad
+
+YukiTeka es un proyecto **propietario**. Todos los derechos reservados.
+
+No se concede licencia de reutilización, modificación ni distribución del código fuente. No se incluye ningún archivo `LICENSE` porque no se autoriza su uso bajo una licencia abierta.
+
+Las dependencias de terceros conservan sus propias licencias.
