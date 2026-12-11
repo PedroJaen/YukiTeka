@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+      Los iconos adaptativos solo son válidos en mipmap-anydpi-v26.
+      Mover la carpeta a mipmap-anydpi, como sugiere ObsoleteSdkInt,
+      hace que AAPT2 no encuentre los recursos.
+    -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+</lint>

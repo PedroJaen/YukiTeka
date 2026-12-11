@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">YukiTeka</string>
+    <string name="placeholder_title">Tu biblioteca empieza aquí</string>
+    <string name="placeholder_message">Se están preparando la base Android y el contrato de datos compartido. Las funciones de biblioteca llegarán en las próximas fases.</string>
+    <string name="placeholder_phase">Fase 1 · Base técnica</string>
+</resources>
