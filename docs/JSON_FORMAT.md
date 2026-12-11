@@ -1,0 +1,219 @@
+# Formato JSON de YukiTeka
+
+> **Estado:** documentación de Fase 0. El contrato está definido, pero todavía no existe código que lo serialice ni que lo valide formalmente. La validación con un validador de JSON Schema se ejecutará en la Fase 1.
+
+## 1. Propósito
+
+El formato JSON es el contrato de intercambio entre la aplicación Android y la futura aplicación web. Ambos clientes guardan la biblioteca en la carpeta privada `appDataFolder` de Google Drive como un único documento JSON.
+
+El formato no depende de Kotlin ni de TypeScript. La fuente de verdad formal es:
+
+- `schemas/library.schema.json` (JSON Schema 2020-12).
+- `docs/DATA_MODEL.md` (modelo y reglas de negocio).
+
+## 2. Codificación
+
+- Codificación UTF-8 sin BOM.
+- Los textos se almacenan en Unicode, sin escapes innecesarios.
+- Los finales de línea del archivo son LF.
+- El archivo se escribe completo y de forma atómica: primero en un archivo temporal y después se reemplaza el contenido remoto.
+- No se usa JSON Lines ni NDJSON.
+
+## 3. Estructura del documento
+
+```json
+{
+  "format": "yukiteka-library",
+  "schemaVersion": 1,
+  "minReaderVersion": 1,
+  "libraryId": "0f0f5c4e-4b1a-4b7e-9c6a-2f6d0f1a9b3c",
+  "generator": {
+    "app": "ANDROID",
+    "version": "0.1.0"
+  },
+  "createdAt": "2026-12-11T10:00:00Z",
+  "updatedAt": "2026-12-11T10:15:30Z",
+  "checksum": {
+    "algorithm": "sha256",
+    "value": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "publications": []
+}
+```
+
+El campo `checksum` es opcional. El ejemplo anterior usa un valor de relleno solo para ilustrar la forma; un valor real debe calcularse sobre el contenido.
+
+## 4. Versionado
+
+### 4.1. Campos de versión
+
+- `schemaVersion`: versión del esquema usada por el escritor.
+- `minReaderVersion`: versión mínima de lector capaz de interpretar el documento sin pérdida.
+
+En la versión 1, ambos valen `1`.
+
+### 4.2. Reglas
+
+1. Un lector que solo soporta la versión `N` puede leer documentos con `minReaderVersion ≤ N`.
+2. Si `minReaderVersion > N`, el cliente abre el documento en **modo solo lectura** y avisa al usuario.
+3. Un cliente nunca escribe un documento que no puede interpretar por completo.
+4. Si un cliente lee una versión superior pero compatible, conserva los campos que no entiende.
+5. Los cambios incompatibles incrementan `schemaVersion` y `minReaderVersion`.
+6. Los cambios compatibles incrementan solo `schemaVersion` cuando sea necesario.
+
+### 4.3. Migraciones
+
+- Las migraciones se aplican en memoria al leer y se escriben en el nuevo formato al guardar.
+- Antes de migrar, se crea una copia de seguridad con el formato anterior.
+- Las migraciones deben ser deterministas y probadas con fixtures de cada versión.
+- No se migra un documento si la migración no puede completarse sin pérdida.
+
+## 5. Serialización canónica
+
+El checksum necesita una representación determinista. La serialización canónica se define así:
+
+1. Codificación UTF-8.
+2. Sin espacios ni saltos de línea insignificantes.
+3. Claves de objeto ordenadas por punto de código Unicode ascendente.
+4. Arrays en el orden significativo del modelo. No se reordenan `authors`, `tags` ni `publications`.
+5. Cadenas con el mínimo escape necesario; se escapan `"`, `\` y los caracteres de control.
+6. Números sin ceros a la izquierda, sin `+` y sin exponente cuando no sea necesario.
+7. Sin campos con valor `undefined` (no existen en JSON).
+8. El checksum se calcula sobre el valor de `publications` serializado de forma canónica, no sobre el documento completo.
+
+Los escritores pueden producir JSON legible (con indentación) para depuración. El checksum se calcula siempre sobre la forma canónica, no sobre el texto del archivo.
+
+## 6. Checksum
+
+```json
+"checksum": {
+  "algorithm": "sha256",
+  "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
+```
+
+- Algoritmo: SHA-256.
+- Entrada: serialización canónica de `publications`.
+- Salida: 64 caracteres hexadecimales en minúsculas.
+- El checksum detecta corrupción y sirve para comparar contenido.
+- El checksum **no** es una firma digital ni aporta autenticidad.
+- Si el checksum no coincide, el cliente no sobrescribe el documento remoto y muestra un error.
+
+## 7. Tombstones
+
+Un borrado no elimina el registro del array. Se marca con `deletedAt`:
+
+```json
+{
+  "id": "5b0f6a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b",
+  "title": "Publicación eliminada",
+  "authors": [],
+  "type": "BOOK",
+  "status": "UNREAD",
+  "createdAt": "2026-12-01T09:00:00Z",
+  "updatedAt": "2026-12-11T10:15:30Z",
+  "revision": 4,
+  "deletedAt": "2026-12-11T10:15:30Z"
+}
+```
+
+Reglas:
+
+- Un tombstone conserva `id`, `createdAt`, `updatedAt`, `revision` y `deletedAt`.
+- El resto de campos puede conservarse para diagnóstico, pero no se muestra en la interfaz.
+- Los tombstones se purgan solo con una política explícita y tras confirmar que todos los clientes conocidos los han visto. Esa política se definirá en la Fase 3.
+- Un registro borrado no se reutiliza con el mismo `id`.
+
+## 8. Copias de conflicto
+
+Cuando dos clientes modifican el mismo registro sin sincronizar, no se aplica «la última modificación gana». Se conservan ambas versiones:
+
+- La versión remota conserva el `id` original.
+- La versión local se guarda como un registro nuevo con `id` nuevo y `conflictOf` apuntando al original.
+- El título de la copia se marca en la interfaz, por ejemplo `Título (conflicto)`.
+- Ambas versiones son visibles y editables.
+- El usuario decide cuál conservar o si fusiona manualmente.
+
+Ejemplo:
+
+```json
+{
+  "id": "d2f1b7c4-8e9a-4b3d-a1c2-5e6f7a8b9c0d",
+  "title": "El nombre del viento (conflicto)",
+  "conflictOf": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+  "authors": ["Patrick Rothfuss"],
+  "type": "BOOK",
+  "status": "READING",
+  "createdAt": "2026-12-11T10:12:00Z",
+  "updatedAt": "2026-12-11T10:12:00Z",
+  "revision": 1,
+  "lastModifiedBy": "android-device-a"
+}
+```
+
+La lógica completa está en `docs/SYNC.md`.
+
+## 9. Campos desconocidos
+
+- Un cliente que lee una versión compatible debe conservar los campos que no conoce al reescribir.
+- La serialización de ida y vuelta no debe perder datos.
+- Para ello, los DTOs de lectura conservan un mapa de campos adicionales cuando sea necesario.
+- No se usa `additionalProperties: false` en el esquema como excusa para descartar datos de versiones futuras; el esquema actual es estricto para la versión 1, y la compatibilidad se gestiona por versión.
+
+## 10. Importación y exportación
+
+### 10.1. Exportación
+
+- Genera un documento completo y válido.
+- Incluye tombstones y copias de conflicto.
+- Incluye `checksum`.
+- Usa un nombre de archivo con fecha UTC, por ejemplo `yukiteka-library-2026-12-11.json`.
+- No incluye tokens, credenciales ni rutas locales.
+
+### 10.2. Importación
+
+1. Leer y validar sintaxis JSON.
+2. Validar contra el esquema de la versión indicada.
+3. Comprobar `minReaderVersion`.
+4. Verificar `checksum` si existe.
+5. Detectar `id` duplicados.
+6. Mostrar un resumen antes de aplicar cambios.
+7. No sobrescribir la biblioteca local sin confirmación explícita.
+8. Guardar una copia de seguridad antes de importar.
+
+La importación nunca debe dejar la biblioteca en un estado parcial.
+
+## 11. Ejemplo completo
+
+`schemas/examples/library.example.json` contiene un documento de ejemplo con:
+
+- Varias publicaciones de distintos tipos.
+- Autores múltiples.
+- Fechas de publicación parciales.
+- Unicode en varios alfabetos.
+- Una valoración personal.
+- Etiquetas y campos personalizados.
+- Una copia de conflicto.
+- Un tombstone.
+
+El ejemplo es ilustrativo y no contiene datos personales reales.
+
+## 12. Validación
+
+Ejecutado en Fase 0:
+
+- El esquema y el ejemplo son JSON sintácticamente válidos (`ConvertFrom-Json`).
+- El ejemplo se validó formalmente contra el esquema con `ajv-cli` 5 y `ajv-formats` 3, draft 2020-12, y el resultado fue **válido**.
+
+Pendiente para la Fase 1:
+
+- Incorporar la validación a una prueba JVM automatizada del proyecto Gradle.
+- Añadir casos inválidos para comprobar que el validador rechaza datos incorrectos.
+- No se afirmará que existe una prueba automatizada del proyecto hasta que se cree y se ejecute.
+
+## 13. Decisiones relacionadas
+
+- ADR-0004: formato JSON versionado.
+- ADR-0005: conflictos de sincronización.
+- `docs/DATA_MODEL.md`: modelo de dominio.
+- `docs/SYNC.md`: uso del archivo en Drive.
