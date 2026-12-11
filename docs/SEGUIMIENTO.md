@@ -38,6 +38,7 @@ Registro del estado real de YukiTeka. Cada cambio relevante se anota aquí con f
 | `docs/BUILD.md` | Compilación |
 | `docs/ROADMAP.md` | Fases |
 | `docs/SEGUIMIENTO.md` | Este documento |
+| `docs/PROMPT_MAESTRO.md` | Respaldo histórico del prompt maestro original |
 | `docs/DECISIONS.md` | Índice de decisiones |
 | `docs/adr/ADR-0001-estructura-repositorio.md` | ADR de estructura |
 | `docs/adr/ADR-0002-baseline-android.md` | ADR de baseline |
@@ -48,6 +49,8 @@ Registro del estado real de YukiTeka. Cada cambio relevante se anota aquí con f
 | `docs/adr/ADR-0007-propiedad-y-web.md` | ADR de propiedad y web |
 | `schemas/library.schema.json` | JSON Schema 2020-12 |
 | `schemas/examples/library.example.json` | Ejemplo válido |
+
+El prompt maestro se conserva como referencia histórica y no sustituye a la documentación vigente.
 
 ### Comprobaciones ejecutadas
 
