@@ -142,6 +142,44 @@ Commits de la rama:
 
 ---
 
+## 2026-12-11 — Fase 0: desarrollo con IA en el README
+
+**Estado:** Fase 0 en revisión. No hay código de aplicación.
+
+### Trabajo realizado
+
+- Añadida la sección `Desarrollo con IA` al `README.md`.
+- Documentado que el proyecto se construye con OpenCode mediante agentes Plan y Build.
+- Documentadas las puertas de aprobación humana para decisiones, merges y publicaciones.
+- Presentado YukiTeka como demostración práctica del uso de IA para crear soluciones verificables.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `README.md` | Nueva sección `Desarrollo con IA` |
+| `docs/SEGUIMIENTO.md` | Esta entrada |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Enlaces relativos del README | Revisión de rutas (`AGENTS.md`) | Correcto: el archivo existe |
+| Ausencia de secretos en el cambio | Revisión del diff | Correcto: sin credenciales ni tokens |
+| Estado del árbol de trabajo | `git status --short` | Solo `README.md` y `docs/SEGUIMIENTO.md` modificados |
+
+### Limitaciones conocidas
+
+- El cambio está pendiente de aprobación y publicación en GitHub.
+- Se mantienen las limitaciones de la Fase 0: no existe código, proyecto Gradle, Room, sincronización ni autenticación.
+
+### Pendiente
+
+- Autorización explícita del usuario para publicar el commit en `origin/main`.
+- Aprobación explícita de la Fase 1.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown

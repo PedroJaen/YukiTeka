@@ -13,6 +13,19 @@ La aplicación será gratuita para el usuario y podrá monetizarse mediante publ
 
 ---
 
+## Desarrollo con IA
+
+YukiTeka se está construyendo con **OpenCode** y un flujo de trabajo basado en agentes especializados:
+
+- **Agente Plan:** analiza el proyecto, revisa la documentación, detecta riesgos y propone planes de implementación sin modificar archivos.
+- **Agente Build:** implementa las tareas aprobadas, ejecuta pruebas, actualiza la documentación y prepara commits locales.
+
+El proceso mantiene **puertas de aprobación humana**: las decisiones arquitectónicas, los merges a `main` y cada publicación en GitHub requieren autorización explícita. Las reglas completas están en [`AGENTS.md`](AGENTS.md).
+
+Además de ser una aplicación real, YukiTeka sirve como **demostración práctica del uso de IA para crear soluciones**: arquitectura, documentación, implementación, pruebas, revisión y control de versiones. El objetivo es mostrar un proceso verificable y mantenible, no solo código generado.
+
+---
+
 ## Objetivos
 
 - Gestionar publicaciones de distintos tipos con un modelo común y flexible.
