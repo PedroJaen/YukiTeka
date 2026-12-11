@@ -98,7 +98,19 @@ Todas las decisiones aprobadas se documentan en `docs/DECISIONS.md` y en los ADR
 - Sin remoto.
 - Sin `git push`.
 - Sin merge a `main`.
-- Los commits se detallan en el informe final de la fase.
+
+Commits de la rama:
+
+| Commit | Mensaje |
+|---|---|
+| `b925201` | `chore: add repository hygiene files` |
+| `0994c38` | `docs: add project rules and overview` |
+| `1edb1a5` | `docs: define architecture and data model` |
+| `e2aa4c2` | `docs: define JSON format and synchronization` |
+| `ff4a25a` | `docs: add security, i18n, testing and build guides` |
+| `fce434f` | `docs: add roadmap, tracking and decision records` |
+
+`main` contiene únicamente el commit vacío `2a5b703 chore: initialize repository`. La documentación no se ha fusionado en `main`.
 
 ### Pendiente para la Fase 1
 
