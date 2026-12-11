@@ -1,0 +1,361 @@
+# Arquitectura de YukiTeka
+
+> **Estado:** documentación de Fase 0. No hay código de aplicación implementado todavía. Este documento describe la arquitectura aprobada y las decisiones que se aplicarán en las fases posteriores.
+
+## 1. Contexto y objetivos
+
+YukiTeka gestiona una biblioteca personal de libros, cómics, mangas, revistas y otras publicaciones. Tendrá dos clientes:
+
+- Android nativo.
+- Web.
+
+Ambos compartirán la misma biblioteca mediante Google Drive, en la carpeta privada `appDataFolder` de la cuenta autenticada. La aplicación debe funcionar sin conexión y sincronizar los cambios cuando sea posible.
+
+### Objetivos arquitectónicos
+
+- Mantener una separación clara entre interfaz, dominio y persistencia.
+- Evitar dependencias de un servidor propio.
+- Compartir el contrato de datos entre Android y web, aunque no se comparta código Kotlin/TypeScript.
+- Soportar Unicode y múltiples sistemas de escritura sin asumir caracteres latinos.
+- No perder información en conflictos de sincronización.
+- Permitir evolución del formato de datos sin romper bibliotecas existentes.
+- Aislar la publicidad y la autenticación de la lógica de negocio.
+- Facilitar pruebas unitarias sin emulador para el dominio y el contrato JSON.
+
+## 2. Restricciones
+
+- Sin infraestructura propia ni bases de datos externas.
+- Sin servidor intermedio para almacenar datos.
+- Google Drive como único almacenamiento remoto compartido.
+- La aplicación debe seguir siendo útil sin conexión.
+- El proyecto es propietario y no se publica bajo una licencia abierta.
+- La web se desarrollará después de estabilizar Android.
+- La publicidad no debe interrumpir la navegación ni la lectura.
+
+## 3. Arquitectura general
+
+```text
+┌────────────────────────────────────────────────────────────┐
+│                        Android                             │
+│  Compose UI → ViewModels → Casos de uso → Repositorios     │
+│                                      │                     │
+│                    ┌─────────────────┴──────────────┐      │
+│                    │                                │      │
+│                 Room (local)                 Sync Engine   │
+│                    │                                │      │
+└────────────────────┼────────────────────────────────┼──────┘
+                     │                                │
+                     │                         Google Drive
+                     │                       appDataFolder
+                     │                                │
+┌────────────────────┼────────────────────────────────┼──────┐
+│                    │                                │      │
+│              IndexedDB (local)                Drive API    │
+│                    │                                │      │
+│  React UI → Estado → Casos de uso → Repositorios            │
+│                        Web (futura)                        │
+└────────────────────────────────────────────────────────────┘
+```
+
+Cada cliente mantiene su propia persistencia local. Google Drive contiene el archivo JSON compartido. La sincronización es explícita y conserva versiones en caso de conflicto.
+
+## 4. Estructura del repositorio
+
+```text
+YukiTeka/
+├── app/
+│   ├── android/       # Aplicación Android
+│   └── shared/        # Dominio y contrato JSON en Kotlin/JVM
+├── web/               # Aplicación web (Fase 6)
+├── docs/
+├── schemas/
+├── settings.gradle.kts
+├── build.gradle.kts
+├── gradle/
+├── gradlew
+└── gradlew.bat
+```
+
+La raíz Gradle estará en el directorio principal del repositorio. Los módulos serán:
+
+- `:app:shared`: Kotlin/JVM puro. Contiene modelos de dominio, validaciones, normalización, consultas y DTOs del formato JSON. No depende de Android.
+- `:app:android`: aplicación Android con Compose, temas, navegación, persistencia Room y adaptadores de sincronización.
+
+La web tendrá su propio proyecto TypeScript y compartirá el **contrato de datos** definido en `schemas/`, no el código Kotlin.
+
+## 5. Capas
+
+### 5.1. Presentación
+
+- Jetpack Compose.
+- Material Design 3.
+- ViewModels con estado inmutable y `StateFlow`.
+- Navegación.
+- Recursos de internacionalización.
+- Errores de validación presentados junto al campo correspondiente.
+
+La presentación no accede directamente a Room ni a Google Drive.
+
+### 5.2. Dominio
+
+- Modelos de publicación, autores, portada, estados de lectura y metadatos.
+- Reglas de validación.
+- Consultas, filtros y ordenación.
+- Casos de uso.
+- Interfaces de repositorio.
+- Errores tipados.
+
+El dominio no depende de Android ni de Google.
+
+### 5.3. Datos
+
+- Entidades Room y DAOs.
+- Mappers entre entidades, dominio y DTOs JSON.
+- Repositorios locales.
+- Búsqueda y ordenación.
+- Datos de prueba exclusivos de `debug`.
+
+### 5.4. Sincronización
+
+- Motor de sincronización.
+- Acceso remoto a Google Drive.
+- Detección de cambios.
+- Fusión y conflictos.
+- Reintentos y estado de sincronización.
+
+Se implementará en la Fase 3.
+
+### 5.5. Plataforma
+
+- Autenticación Google.
+- Gestión de tokens.
+- Publicidad.
+- Configuración de build.
+
+La publicidad se implementará en la Fase 5 y no contaminará el dominio.
+
+## 6. Baseline Android
+
+| Elemento | Valor |
+|---|---|
+| `applicationId` | `com.yukiteka.app` |
+| `namespace` | `com.yukiteka` |
+| `minSdk` | 26 |
+| `compileSdk` | 36 |
+| `targetSdk` | 36 |
+| Java | 17 |
+| AGP | 9.5.3 |
+| Gradle | 9.6.1 |
+| Kotlin | 2.4.21 |
+| Compose BOM | 2026.12.00 |
+| Build Tools | Seleccionada automáticamente por AGP; se documentará la utilizada |
+
+Notas:
+
+- API 37 se actualizará cuando se considere estable. La decisión de usar 36 es deliberada para evitar una configuración preliminar.
+- AGP 9.5.3 soporta oficialmente hasta API 37, por lo que la actualización futura no requiere cambiar de AGP por este motivo.
+- La combinación exacta de Kotlin y AGP se validará con un build mínimo en la Fase 1.
+- El SDK Platform 36 no está instalado actualmente; es un requisito de la Fase 1.
+
+## 7. Flujo de datos
+
+### 7.1. Lectura
+
+```text
+Room → Repositorio local → Caso de uso → ViewModel → Compose
+```
+
+### 7.2. Escritura
+
+```text
+Compose → ViewModel → Caso de uso → Repositorio → Room
+```
+
+La escritura local es inmediata. La sincronización con Drive se realiza después, de forma explícita o programada, y nunca bloquea la edición.
+
+### 7.3. Sincronización
+
+```text
+Room (cambios pendientes)
+    → Sync Engine
+    → Drive appDataFolder (library.json)
+    → validación y fusión
+    → Room
+```
+
+## 8. Persistencia local
+
+Android usará Room. La base de datos incluirá desde la primera versión los campos necesarios para sincronización, evitando migraciones innecesarias:
+
+- `id`
+- `revision`
+- `updatedAt`
+- `lastModifiedBy`
+- `deletedAt`
+- `createdAt`
+
+Se exportará el esquema de Room y se mantendrán migraciones probadas.
+
+La web usará IndexedDB, con una capa de repositorio equivalente.
+
+No se compartirá un archivo SQLite en Drive. El formato de intercambio es JSON.
+
+## 9. Formato de intercambio
+
+El contrato canónico está definido en:
+
+- `schemas/library.schema.json`
+- `docs/JSON_FORMAT.md`
+- `docs/DATA_MODEL.md`
+
+Características:
+
+- JSON UTF-8.
+- Versión de esquema y versión mínima de lector.
+- Identificador de biblioteca.
+- Publicaciones.
+- Metadatos de sincronización.
+- Borrado lógico.
+- Copias de conflicto.
+- Checksum de contenido.
+
+Los clientes no deben escribir un archivo con una versión de esquema superior a la que soportan.
+
+## 10. Sincronización y conflictos
+
+La estrategia completa está en `docs/SYNC.md`. Resumen:
+
+- Local-first.
+- Un archivo canónico `library.json` en `appDataFolder`.
+- Detección de cambios remotos y locales.
+- Fusión por identificador.
+- Copias de conflicto cuando dos dispositivos han modificado el mismo registro.
+- Tombstones para borrados.
+- Reintentos y recuperación de errores.
+- Ninguna pérdida silenciosa de información.
+
+La compartición de `appDataFolder` entre clientes Android y web es una **puerta crítica**: debe validarse con una prueba de concepto antes de implementar la sincronización completa.
+
+## 11. Autenticación y Google Drive
+
+### Android
+
+- Google Identity / Credential Manager.
+- Scope mínimo: `https://www.googleapis.com/auth/drive.appdata`.
+- Cliente OAuth Android vinculado al `applicationId` y a las huellas SHA-1 de las variantes de desarrollo y release.
+
+### Web
+
+- Google Identity Services.
+- Scope mínimo de Drive.
+- Cliente OAuth web con orígenes autorizados.
+- Sin servidor propio.
+
+Android y web deben usar el mismo proyecto de Google Cloud para compartir la biblioteca. La compatibilidad exacta de `appDataFolder` entre clientes se validará en Fase 3/6.
+
+La web autohospedada mediante Docker tiene una limitación: Google exige orígenes exactos, incluido el puerto, y HTTPS fuera de `localhost`. Se documentará en `docs/SECURITY_PRIVACY.md` y se resolverá en la Fase 6.
+
+## 12. Aplicación web futura
+
+- React + TypeScript + Vite.
+- IndexedDB para persistencia local.
+- Google Drive directamente desde el cliente.
+- Misma semántica de datos y misma versión de esquema.
+- Importación y exportación JSON.
+- Docker + Nginx para distribución.
+- Sin servidor de datos.
+
+La web no se crea en la Fase 1; solo se reserva su lugar en la estructura.
+
+## 13. Publicidad
+
+- Google AdMob.
+- Solo banners adaptativos anclados.
+- Sin intersticiales, vídeos obligatorios ni anuncios que interrumpan.
+- Espacio reservado para evitar saltos de diseño.
+- Configuración independiente por variante.
+- IDs de prueba en desarrollo.
+- UMP para consentimiento.
+- La publicidad se aislará en componentes y configuración; nunca en dominio.
+
+Se implementará en la Fase 5.
+
+## 14. Variantes de build
+
+Previstas:
+
+- `debug`: desarrollo, IDs de prueba, sin publicidad real.
+- `releaseStaging`: release de pruebas con IDs de prueba.
+- `release`: producción, IDs reales configurados externamente.
+
+La firma y los secretos se gestionarán fuera del repositorio.
+
+## 15. Manejo de errores
+
+- Errores de dominio tipados.
+- Validación con lista de problemas por campo.
+- Errores de almacenamiento, red, autenticación y conflicto separados.
+- No se usarán excepciones genéricas para ocultar fallos.
+- La UI mostrará mensajes claros y permitirá reintentar.
+- Los fallos de sincronización no deben perder cambios locales.
+
+## 16. Pruebas
+
+- Dominio y contrato JSON en JVM.
+- Room y migraciones en tests instrumentados.
+- Repositorios con pruebas de integración.
+- Sincronización con un remoto falso y escenarios de conflicto.
+- Compose UI tests.
+- Web: Vitest, Testing Library y pruebas E2E cuando exista.
+- Docker: prueba de despliegue y autenticación.
+
+La estrategia completa está en `docs/TESTING.md`.
+
+## 17. Internacionalización y accesibilidad
+
+- Inglés como idioma base.
+- Español de España en `values-es`.
+- Idioma de publicación separado del idioma de la interfaz.
+- Textos en recursos, nunca hardcodeados en composables.
+- Soporte de fechas, números y plurales.
+- Accesibilidad: contenido descriptivo, tamaños táctiles, contraste y navegación por teclado en web.
+
+Detalle en `docs/I18N.md`.
+
+## 18. APIs bibliográficas externas
+
+Se implementarán en la Fase 8 con una arquitectura modular de proveedores. El dominio no dependerá de un proveedor concreto.
+
+Posibles fuentes:
+
+- Google Books.
+- Open Library.
+- APIs específicas de mangas/cómics.
+
+La valoración personal nunca se rellenará desde una API externa. El usuario revisará y corregirá los datos antes de guardar.
+
+## 19. Riesgos arquitectónicos
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| `appDataFolder` no compartido entre clientes | Crítico | Prueba de concepto en Fase 3; alternativas documentadas |
+| Conflictos de sincronización | Alto | Copias de conflicto, backups y pruebas concurrentes |
+| Evolución del esquema | Alto | Versionado estricto y modo lectura para versiones superiores |
+| Búsqueda multilingüe | Medio-alto | Normalización Unicode y pruebas con varios alfabetos |
+| OAuth web en dominios variables | Alto | Documentar orígenes exactos; evaluar cliente propio o dominio fijo |
+| Límites de sincronización en segundo plano | Medio | WorkManager, sincronización manual y estados claros |
+| Incompatibilidad de toolchain | Medio | Build mínimo en Fase 1 y versiones fijadas |
+
+## 20. Estado de implementación
+
+| Área | Estado |
+|---|---|
+| Documentación | En revisión (Fase 0) |
+| Estructura Gradle | Planificada (Fase 1) |
+| Modelo de dominio | Planificado (Fase 1) |
+| Room | Planificado (Fase 2) |
+| Google Drive | Planificado (Fase 3) |
+| Web | Planificada (Fase 6) |
+| AdMob | Planificado (Fase 5) |
+| Docker | Planificado (Fase 7) |
+| APIs externas | Planificado (Fase 8) |
