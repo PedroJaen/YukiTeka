@@ -96,11 +96,11 @@ Todas las decisiones aprobadas se documentan en `docs/DECISIONS.md` y en los ADR
 ### Git
 
 - Repositorio local inicializado.
-- Rama principal `main` con commit inicial vacío.
+- Rama principal `main`.
 - Rama de trabajo `app/Fase-0-Documentacion`.
 - Sin remoto.
 - Sin `git push`.
-- Sin merge a `main`.
+- Merge local de `app/Fase-0-Documentacion` en `main` realizado por fast-forward el 2026-12-11, tras autorización del usuario.
 
 Commits de la rama:
 
@@ -113,8 +113,9 @@ Commits de la rama:
 | `ff4a25a` | `docs: add security, i18n, testing and build guides` |
 | `fce434f` | `docs: add roadmap, tracking and decision records` |
 | `1b4ad47` | `docs: add master prompt backup` |
+| `42ef399` | `docs: record master prompt backup commit` |
 
-`main` contiene únicamente el commit vacío `2a5b703 chore: initialize repository`. La documentación no se ha fusionado en `main`.
+`main` contiene el commit inicial vacío `2a5b703 chore: initialize repository` y los commits de documentación hasta `42ef399`. No se ha publicado nada en GitHub.
 
 ### Pendiente para la Fase 1
 
