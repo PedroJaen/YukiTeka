@@ -112,6 +112,7 @@ Commits de la rama:
 | `e2aa4c2` | `docs: define JSON format and synchronization` |
 | `ff4a25a` | `docs: add security, i18n, testing and build guides` |
 | `fce434f` | `docs: add roadmap, tracking and decision records` |
+| `1b4ad47` | `docs: add master prompt backup` |
 
 `main` contiene únicamente el commit vacío `2a5b703 chore: initialize repository`. La documentación no se ha fusionado en `main`.
 
