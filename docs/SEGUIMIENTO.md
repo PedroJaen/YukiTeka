@@ -1,0 +1,143 @@
+# Seguimiento del proyecto
+
+Registro del estado real de YukiTeka. Cada cambio relevante se anota aquí con fecha, fase, archivos, comprobaciones y pendientes.
+
+---
+
+## 2026-12-11 — Fase 0: documentación inicial
+
+**Estado:** Fase 0 en revisión. No hay código de aplicación.
+
+### Trabajo realizado
+
+- Definición de la arquitectura y del baseline técnico.
+- Creación de la documentación del proyecto.
+- Definición del modelo de datos y del formato JSON.
+- Creación del JSON Schema y de un ejemplo.
+- Definición de la estrategia de sincronización, seguridad, i18n y pruebas.
+- Creación del roadmap y de los registros de decisiones.
+- Preparación de la higiene del repositorio.
+- Inicialización de Git local y commits en la rama `app/Fase-0-Documentacion`.
+
+### Archivos creados
+
+| Archivo | Contenido |
+|---|---|
+| `AGENTS.md` | Reglas permanentes para agentes |
+| `README.md` | Presentación y estado del proyecto |
+| `.gitignore` | Exclusiones de Git |
+| `.gitattributes` | Normalización de finales de línea |
+| `.editorconfig` | Estilo de edición |
+| `docs/ARCHITECTURE.md` | Arquitectura |
+| `docs/DATA_MODEL.md` | Modelo de datos |
+| `docs/JSON_FORMAT.md` | Formato JSON |
+| `docs/SYNC.md` | Sincronización |
+| `docs/SECURITY_PRIVACY.md` | Seguridad y privacidad |
+| `docs/I18N.md` | Internacionalización |
+| `docs/TESTING.md` | Pruebas |
+| `docs/BUILD.md` | Compilación |
+| `docs/ROADMAP.md` | Fases |
+| `docs/SEGUIMIENTO.md` | Este documento |
+| `docs/DECISIONS.md` | Índice de decisiones |
+| `docs/adr/ADR-0001-estructura-repositorio.md` | ADR de estructura |
+| `docs/adr/ADR-0002-baseline-android.md` | ADR de baseline |
+| `docs/adr/ADR-0003-modelo-datos.md` | ADR de modelo |
+| `docs/adr/ADR-0004-formato-json.md` | ADR de formato |
+| `docs/adr/ADR-0005-conflictos-sync.md` | ADR de conflictos |
+| `docs/adr/ADR-0006-i18n.md` | ADR de i18n |
+| `docs/adr/ADR-0007-propiedad-y-web.md` | ADR de propiedad y web |
+| `schemas/library.schema.json` | JSON Schema 2020-12 |
+| `schemas/examples/library.example.json` | Ejemplo válido |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Sintaxis del esquema JSON | `ConvertFrom-Json` de PowerShell | Correcto |
+| Sintaxis del ejemplo JSON | `ConvertFrom-Json` de PowerShell | Correcto |
+| Validación formal del ejemplo | `ajv-cli` 5 + `ajv-formats` 3, draft 2020-12 | Válido |
+| Ausencia de `LICENSE` | Revisión de archivos | Correcto |
+| Ausencia de código de aplicación | Revisión de archivos | Correcto |
+| Ausencia de remoto Git | `git remote -v` | Correcto: sin remoto |
+
+La validación formal se ejecutó de forma manual con `ajv-cli` y pasó. Todavía no existe una prueba automatizada dentro de un proyecto Gradle; se incorporará en la Fase 1.
+
+### Limitaciones conocidas
+
+- No existe código de aplicación.
+- No existe proyecto Gradle.
+- No existe proyecto web.
+- No existe base de datos Room.
+- No existe sincronización con Google Drive.
+- No existe autenticación.
+- No existe publicidad.
+- El SDK Platform 36 no está instalado.
+- `cmdline-tools` está vacío.
+- La compatibilidad exacta de Kotlin 2.4.21 con AGP 9.5.3 se validará en F1-01.
+- La compartición de `appDataFolder` entre Android y web no está validada.
+- La validación manual del esquema está hecha, pero falta la prueba automatizada dentro del proyecto Gradle.
+
+### Decisiones registradas
+
+Todas las decisiones aprobadas se documentan en `docs/DECISIONS.md` y en los ADR correspondientes. Destacan:
+
+- `applicationId` definitivo `com.yukiteka.app`.
+- `namespace` `com.yukiteka`.
+- `minSdk 26`, `compileSdk 36`, `targetSdk 36`.
+- AGP 9.5.3, Gradle 9.6.1, Kotlin 2.4.21, Compose BOM 2026.12.00, Java 17.
+- Proyecto propietario sin `LICENSE`.
+- Web en Fase 6 y único README en Fase 1.
+- Conflictos con copias, sin última-modificación-gana.
+- Contacto público `nagasiaes@gmail.com`.
+
+### Git
+
+- Repositorio local inicializado.
+- Rama principal `main` con commit inicial vacío.
+- Rama de trabajo `app/Fase-0-Documentacion`.
+- Sin remoto.
+- Sin `git push`.
+- Sin merge a `main`.
+- Los commits se detallan en el informe final de la fase.
+
+### Pendiente para la Fase 1
+
+- Instalar Android SDK Platform 36.
+- Validar el toolchain con un build mínimo.
+- Crear el proyecto Gradle y los módulos.
+- Implementar el dominio y el contrato JSON.
+- Validar el esquema en pruebas JVM.
+- Crear la app Compose mínima con inglés y español.
+- Crear `web/README.md`.
+- Ejecutar pruebas, lint, build e instalación en el AVD.
+- Actualizar la documentación y este seguimiento.
+
+---
+
+## Plantilla para próximas entradas
+
+```markdown
+## AAAA-MM-DD — Fase N: título
+
+**Estado:**
+
+### Trabajo realizado
+- ...
+
+### Archivos creados o modificados
+- ...
+
+### Comprobaciones ejecutadas
+| Comprobación | Método | Resultado |
+|---|---|---|
+| ... | ... | ... |
+
+### Problemas encontrados
+- ...
+
+### Limitaciones conocidas
+- ...
+
+### Pendiente
+- ...
+```

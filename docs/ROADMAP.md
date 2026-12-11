@@ -1,0 +1,322 @@
+# Roadmap de YukiTeka
+
+> **Estado:** Fase 0 en revisión. Las fases 1–9 están planificadas y no implementadas. Cada fase requiere la aprobación del usuario antes de comenzar la siguiente.
+
+## 1. Reglas del roadmap
+
+- No se comienza una fase hasta completar y revisar la anterior.
+- Cada fase tiene tareas, dependencias y criterios de aceptación.
+- Las decisiones nuevas se consultan antes de implementarlas.
+- No se implementan funcionalidades futuras por conveniencia técnica.
+- El estado debe reflejar el código real, no la intención.
+
+## 2. Resumen de fases
+
+| Fase | Nombre | Estado |
+|---|---|---|
+| 0 | Análisis, arquitectura y documentación | En revisión |
+| 1 | Estructura Android, dominio y contrato JSON | Planificada |
+| 2 | Persistencia local Room y CRUD | Planificada |
+| 3 | Autenticación Google y sincronización Drive | Planificada |
+| 4 | Funcionalidades completas Android | Planificada |
+| 5 | Publicación y AdMob | Planificada |
+| 6 | Aplicación web | Planificada |
+| 7 | Docker y distribución web | Planificada |
+| 8 | APIs bibliográficas externas | Planificada |
+| 9 | Estabilización y mejoras | Planificada |
+
+---
+
+## 3. Fase 0 — Análisis, arquitectura y documentación
+
+**Objetivo:** fijar las decisiones y el contrato antes de escribir código.
+
+### Tareas
+
+| ID | Tarea | Prioridad | Depende de | Salida |
+|---|---|---|---|---|
+| F0-01 | Confirmar decisiones base | P0 | — | `docs/DECISIONS.md` |
+| F0-02 | Registrar baseline y compatibilidad | P0 | F0-01 | `docs/BUILD.md`, ADR-0002 |
+| F0-03 | Crear reglas y presentación | P0 | F0-01 | `AGENTS.md`, `README.md` |
+| F0-04 | Documentar arquitectura | P0 | F0-02 | `docs/ARCHITECTURE.md` |
+| F0-05 | Documentar modelo de datos | P0 | F0-01 | `docs/DATA_MODEL.md` |
+| F0-06 | Diseñar formato JSON y esquema | P0 | F0-05 | `docs/JSON_FORMAT.md`, `schemas/` |
+| F0-07 | Documentar sincronización y conflictos | P0 | F0-05, F0-06 | `docs/SYNC.md`, ADR-0005 |
+| F0-08 | Documentar seguridad y privacidad | P0 | F0-04 | `docs/SECURITY_PRIVACY.md` |
+| F0-09 | Documentar i18n | P1 | F0-04 | `docs/I18N.md`, ADR-0006 |
+| F0-10 | Documentar pruebas y build | P0 | F0-02 | `docs/TESTING.md`, `docs/BUILD.md` |
+| F0-11 | Crear roadmap y seguimiento | P0 | F0-04 a F0-10 | `docs/ROADMAP.md`, `docs/SEGUIMIENTO.md` |
+| F0-12 | Crear índice de decisiones y ADRs | P1 | F0-02 a F0-07 | `docs/DECISIONS.md`, `docs/adr/` |
+| F0-13 | Preparar higiene del repositorio | P0 | F0-01 | `.gitignore`, `.gitattributes`, `.editorconfig` |
+| F0-14 | Inicializar Git local y commits | P0 | F0-13 | Repositorio y rama |
+| F0-15 | Revisión y cierre de Fase 0 | P0 | Todas | Aprobación del usuario |
+
+### Criterios de aceptación
+
+1. Todos los documentos existen y están enlazados desde `README.md`.
+2. No hay contradicciones entre arquitectura, modelo, JSON, sync y roadmap.
+3. El modelo cubre los campos y decisiones aprobados.
+4. El esquema JSON y el ejemplo son sintácticamente válidos.
+5. No existe código de aplicación, Gradle, web, Docker ni publicidad.
+6. No existe `LICENSE`.
+7. No hay secretos ni remoto de Git.
+8. Git está inicializado en la rama `app/Fase-0-Documentacion`.
+9. El usuario aprueba el paso a Fase 1.
+
+---
+
+## 4. Fase 1 — Estructura Android, dominio y contrato JSON
+
+**Objetivo:** crear la base compilable de Android y el contrato de datos compartido, sin persistencia ni sincronización reales.
+
+### Dependencias
+
+- Fase 0 aprobada.
+- SDK Platform 36 instalado.
+- JDK 17 disponible.
+- Build Tools compatible instalada por AGP.
+
+### Tareas
+
+| ID | Tarea | Prioridad | Depende de | Salida |
+|---|---|---|---|---|
+| F1-01 | Validar toolchain con build mínimo | P0 | Fase 0 | Build correcto o contingencia documentada |
+| F1-02 | Crear wrapper Gradle 9.6.1 y catálogo de versiones | P0 | F1-01 | `gradlew`, `libs.versions.toml` |
+| F1-03 | Crear módulos `:app:shared` y `:app:android` | P0 | F1-02 | Estructura Gradle |
+| F1-04 | Implementar modelo de dominio y validaciones | P0 | F1-03 | Modelos en `shared` |
+| F1-05 | Implementar DTOs JSON y serialización | P0 | F1-04 | Contrato serializable |
+| F1-06 | Validar el ejemplo contra el JSON Schema | P0 | F1-05 | Prueba JVM ejecutada |
+| F1-07 | Definir interfaces de repositorio, sync y auth | P0 | F1-04 | Interfaces sin implementaciones ficticias |
+| F1-08 | Crear app Compose mínima y tema | P0 | F1-03 | App arrancable |
+| F1-09 | Añadir inglés y español | P0 | F1-08 | `values/` y `values-es/` |
+| F1-10 | Crear pantalla placeholder sin CRUD simulado | P0 | F1-08 | Pantalla inicial |
+| F1-11 | Crear `web/README.md` y marcadores de documentación | P1 | Fase 0 | Sin proyecto React |
+| F1-12 | Ejecutar pruebas, lint, build e instalación en AVD | P0 | F1-04 a F1-11 | Resultados reales |
+| F1-13 | Actualizar documentación y seguimiento | P0 | F1-12 | `SEGUIMIENTO.md` actualizado |
+
+### Criterios de aceptación
+
+- El proyecto compila con JDK 17 y AGP 9.5.3.
+- `:app:shared` no depende de Android.
+- El ejemplo JSON se valida contra el esquema en una prueba real.
+- La app arranca y muestra la pantalla placeholder.
+- Inglés y español funcionan.
+- No hay CRUD simulado ni datos ficticios en producción.
+- No hay conexión a Drive, Room ni AdMob.
+- `web/` solo contiene documentación.
+- Las pruebas y el build se han ejecutado y documentado.
+- El usuario revisa y aprueba.
+
+---
+
+## 5. Fase 2 — Persistencia local Room y CRUD
+
+**Objetivo:** biblioteca local funcional sin sincronización.
+
+### Tareas previstas
+
+- Entidades Room alineadas con el modelo.
+- DAOs y consultas.
+- Migraciones y exportación de esquema.
+- Repositorios locales.
+- CRUD de publicaciones.
+- Búsqueda, filtros y ordenación.
+- Formularios con validación.
+- Datos de demostración solo en `debug`.
+- Pruebas de persistencia y migración.
+
+### Criterios de aceptación
+
+- Crear, leer, editar y borrar publicaciones.
+- Los datos persisten tras reiniciar.
+- La búsqueda funciona con Unicode.
+- Las migraciones están probadas.
+- No hay sincronización todavía.
+
+---
+
+## 6. Fase 3 — Autenticación Google y sincronización Drive
+
+**Objetivo:** sincronizar la biblioteca entre dispositivos Android mediante `appDataFolder`.
+
+### Tareas previstas
+
+- Prueba de concepto de `appDataFolder`.
+- Autenticación Google Android.
+- Cliente OAuth Android.
+- Lectura y escritura del documento JSON.
+- Motor de sincronización.
+- Conflictos, tombstones y copias de seguridad.
+- Reintentos y WorkManager.
+- Estados de sincronización en la UI.
+- Pruebas con remoto falso.
+- Validación de `appDataFolder` para la futura web.
+
+### Criterios de aceptación
+
+- La biblioteca se sincroniza entre dos instalaciones.
+- Los conflictos conservan ambas versiones.
+- Los borrados se propagan.
+- El modo sin conexión no pierde cambios.
+- Los reintentos son seguros.
+- La prueba de concepto de `appDataFolder` está resuelta.
+- No hay tokens en logs ni en el repositorio.
+
+---
+
+## 7. Fase 4 — Funcionalidades completas Android
+
+**Objetivo:** completar la experiencia de biblioteca.
+
+### Tareas previstas
+
+- Detalle de publicación.
+- Portadas.
+- Etiquetas y campos personalizados.
+- Importación y exportación JSON.
+- Ajustes.
+- Búsqueda avanzada.
+- Accesibilidad.
+- Rendimiento con bibliotecas grandes.
+- Manejo de errores completo.
+
+### Criterios de aceptación
+
+- Flujos completos y probados.
+- Importación y exportación seguras.
+- Accesibilidad revisada.
+- Rendimiento aceptable.
+- Documentación actualizada.
+
+---
+
+## 8. Fase 5 — Publicación y AdMob
+
+**Objetivo:** preparar la publicación en Google Play y la publicidad.
+
+### Tareas previstas
+
+- Variantes `releaseStaging` y `release`.
+- Firma de release.
+- Icono y recursos de tienda.
+- AdMob con banners adaptativos.
+- UMP y consentimiento.
+- Política de privacidad.
+- Formulario de seguridad de datos.
+- Pruebas de anuncios.
+- AAB de release.
+
+### Criterios de aceptación
+
+- La app se puede publicar.
+- La publicidad no interrumpe.
+- El consentimiento funciona.
+- La política refleja el comportamiento real.
+- No hay secretos en el repositorio.
+- Publicación solo con autorización expresa.
+
+---
+
+## 9. Fase 6 — Aplicación web
+
+**Objetivo:** cliente web con funcionalidades equivalentes.
+
+### Tareas previstas
+
+- Proyecto React + TypeScript + Vite.
+- IndexedDB.
+- Autenticación Google web.
+- Lectura y escritura del mismo formato JSON.
+- Interfaz equivalente.
+- Importación y exportación.
+- Pruebas unitarias, de integración y E2E.
+- Interoperabilidad con Android.
+
+### Criterios de aceptación
+
+- La web lee y escribe la misma biblioteca.
+- Los conflictos se gestionan igual.
+- La interfaz es usable y accesible.
+- Las pruebas pasan.
+- No hay servidor de datos propio.
+
+---
+
+## 10. Fase 7 — Docker y distribución web
+
+**Objetivo:** distribuir la web de forma reproducible.
+
+### Tareas previstas
+
+- Dockerfile multi-stage.
+- Nginx.
+- `docker-compose`.
+- HTTPS y orígenes OAuth.
+- Variables de configuración.
+- Pruebas de despliegue.
+
+### Criterios de aceptación
+
+- La web se construye y arranca con Docker.
+- HTTPS y orígenes funcionan.
+- La configuración no contiene secretos.
+- El despliegue está documentado.
+
+---
+
+## 11. Fase 8 — APIs bibliográficas externas
+
+**Objetivo:** facilitar la introducción de datos bibliográficos.
+
+### Tareas previstas
+
+- Arquitectura de proveedores.
+- Google Books, Open Library y otras fuentes.
+- Búsqueda y selección.
+- Revisión antes de guardar.
+- Manejo de errores y límites.
+- La valoración personal nunca se rellena automáticamente.
+
+### Criterios de aceptación
+
+- Los datos externos se revisan antes de guardar.
+- El dominio no depende de un proveedor.
+- Los fallos no bloquean la biblioteca.
+- Las pruebas usan respuestas simuladas.
+
+---
+
+## 12. Fase 9 — Estabilización y mejoras
+
+**Objetivo:** pulir y preparar el mantenimiento.
+
+### Tareas previstas
+
+- Corrección de errores.
+- Rendimiento.
+- Accesibilidad.
+- Documentación final.
+- Revisión de dependencias y licencias.
+- Copias de seguridad y recuperación.
+- Preparación de futuras versiones.
+
+### Criterios de aceptación
+
+- No hay errores críticos conocidos.
+- La documentación refleja el estado final.
+- Las pruebas pasan.
+- Las licencias están revisadas.
+
+---
+
+## 13. Riesgos transversales
+
+| Riesgo | Fase | Mitigación |
+|---|---|---|
+| `appDataFolder` no compartido | 3, 6 | Prueba de concepto temprana |
+| Conflictos de sincronización | 3 | Copias de conflicto y pruebas |
+| Toolchain incompatible | 1 | Build mínimo y contingencia |
+| SDK 36 no instalado | 1 | Instalar antes de compilar |
+| OAuth web con dominios variables | 6, 7 | Orígenes exactos y HTTPS |
+| Crecimiento del documento | 3, 4 | Medición y optimización |
+| Licencias de dependencias | 5, 9 | Revisión antes de publicar |

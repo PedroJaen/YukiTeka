@@ -1,0 +1,70 @@
+# Decisiones arquitectónicas
+
+Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecuencias están en los ADR enlazados.
+
+## 1. Decisiones vigentes
+
+| ID | Decisión | Estado | Fecha | Referencia |
+|---|---|---|---|---|
+| D-001 | `applicationId` definitivo `com.yukiteka.app`; no se cambia sin consulta | Aprobada | 2026-12-11 | `AGENTS.md`, ADR-0002 |
+| D-002 | `namespace` `com.yukiteka` | Aprobada | 2026-12-11 | ADR-0002 |
+| D-003 | `minSdk` 26 | Aprobada | 2026-12-11 | ADR-0002 |
+| D-004 | `compileSdk`/`targetSdk` 36; actualización a 37 cuando sea estable | Aprobada | 2026-12-11 | ADR-0002 |
+| D-005 | Módulos `:app:shared` (Kotlin/JVM) y `:app:android`; raíz Gradle en el repositorio | Aprobada | 2026-12-11 | ADR-0001 |
+| D-006 | `:app:shared` independiente de Android | Aprobada | 2026-12-11 | ADR-0001 |
+| D-007 | La web comparte contrato JSON, no código Kotlin | Aprobada | 2026-12-11 | ADR-0007 |
+| D-008 | Proyecto propietario; sin archivo `LICENSE` ni licencia de reutilización | Aprobada | 2026-12-11 | ADR-0007 |
+| D-009 | AGP 9.5.3, Gradle 9.6.1, Kotlin 2.4.21, Compose BOM 2026.12.00, Java 17 | Aprobada | 2026-12-11 | ADR-0002 |
+| D-010 | Build Tools seleccionada por AGP; no se fija `buildToolsVersion` | Aprobada | 2026-12-11 | ADR-0002 |
+| D-011 | Autores como lista de textos | Aprobada | 2026-12-11 | ADR-0003 |
+| D-012 | Editorial como texto | Aprobada | 2026-12-11 | ADR-0003 |
+| D-013 | Volumen como texto (`1`, `2`, `3.5`, `Omnibus`) | Aprobada | 2026-12-11 | ADR-0003 |
+| D-014 | Valoración personal opcional de 1 a 5 | Aprobada | 2026-12-11 | ADR-0003 |
+| D-015 | Estados `UNREAD`, `READING`, `READ`, `ABANDONED` | Aprobada | 2026-12-11 | ADR-0003 |
+| D-016 | Fechas de creación/modificación en UTC | Aprobada | 2026-12-11 | ADR-0003 |
+| D-017 | Fechas de publicación parciales | Aprobada | 2026-12-11 | ADR-0003 |
+| D-018 | Conflictos con copias; no última-modificación-gana | Aprobada | 2026-12-11 | ADR-0005 |
+| D-019 | Inglés base y español `values-es`; documentación en español; código en inglés | Aprobada | 2026-12-11 | ADR-0006 |
+| D-020 | La valoración personal nunca se rellena desde APIs externas | Aprobada | 2026-12-11 | ADR-0003 |
+| D-021 | Local-first con Google Drive `appDataFolder` | Aprobada | 2026-12-11 | ADR-0004, ADR-0005 |
+| D-022 | Un único `library.json` versionado con checksum | Aprobada | 2026-12-11 | ADR-0004 |
+| D-023 | Sin `LICENSE`; dependencias de terceros conservan sus licencias | Aprobada | 2026-12-11 | ADR-0007 |
+| D-024 | Contacto público `nagasiaes@gmail.com`; no es secreto | Aprobada | 2026-12-11 | ADR-0007 |
+| D-025 | Web React/Vite solo desde Fase 6; en Fase 1 solo `web/README.md` | Aprobada | 2026-12-11 | ADR-0007 |
+| D-026 | Git local: `main` vacío y documentación en `app/Fase-0-Documentacion`; sin remoto, push ni merge sin autorización | Aprobada | 2026-12-11 | `AGENTS.md` |
+| D-027 | La web se distribuye con Docker + Nginx en Fase 7 | Aprobada | 2026-12-11 | ADR-0007 |
+| D-028 | Publicidad AdMob solo con banners adaptativos y UMP, en Fase 5 | Aprobada | 2026-12-11 | ADR-0007 |
+
+## 2. Decisiones pendientes de validación
+
+| ID | Tema | Qué falta |
+|---|---|---|
+| P-001 | `appDataFolder` compartido entre Android y web | Prueba de concepto con la misma cuenta y proyecto |
+| P-002 | Mecanismo exacto de concurrencia de Drive | Validar ETag/`If-Match`, `headRevisionId` o alternativa |
+| P-003 | Compatibilidad Kotlin 2.4.21 con AGP 9.5.3 | Build mínimo en F1-01 |
+| P-004 | Versión de Build Tools elegida por AGP | Primer build en Fase 1 |
+| P-005 | Almacenamiento de portadas embebidas | Diseño en Fase 3 |
+| P-006 | OAuth web con orígenes variables | Resolver en Fases 6 y 7 |
+| P-007 | Política de purga de tombstones | Definir en Fase 3 |
+| P-008 | Sistema de despliegue/CI | Solo con autorización |
+
+## 3. Índice de ADR
+
+| ADR | Título | Estado |
+|---|---|---|
+| [ADR-0001](adr/ADR-0001-estructura-repositorio.md) | Estructura del repositorio y módulos | Aceptado |
+| [ADR-0002](adr/ADR-0002-baseline-android.md) | Baseline Android y toolchain | Aceptado |
+| [ADR-0003](adr/ADR-0003-modelo-datos.md) | Modelo de datos | Aceptado |
+| [ADR-0004](adr/ADR-0004-formato-json.md) | Formato JSON versionado | Aceptado |
+| [ADR-0005](adr/ADR-0005-conflictos-sync.md) | Conflictos de sincronización | Aceptado |
+| [ADR-0006](adr/ADR-0006-i18n.md) | Internacionalización | Aceptado |
+| [ADR-0007](adr/ADR-0007-propiedad-y-web.md) | Propiedad, web y distribución | Aceptado |
+
+## 4. Cómo añadir una decisión
+
+1. Comprobar si ya existe una decisión relacionada.
+2. Si es importante y reversible con coste, crear un ADR.
+3. Añadir la decisión a la tabla.
+4. Actualizar la documentación afectada.
+5. Registrar el cambio en `docs/SEGUIMIENTO.md`.
+6. Consultar al usuario si la decisión no está cubierta por las instrucciones.
