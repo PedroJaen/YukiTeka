@@ -78,41 +78,44 @@ sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
 ## 4. Estructura Gradle
 
+El proyecto Android vive en `mobile/`, separado de `web/`:
+
 ```text
-settings.gradle.kts
-build.gradle.kts
-gradle.properties
-gradle/
-  libs.versions.toml
-  wrapper/
-    gradle-wrapper.jar
-    gradle-wrapper.properties
-gradlew
-gradlew.bat
-app/
-  shared/
-    build.gradle.kts
-    src/main/kotlin/com/yukiteka/shared/
-      model/          # Dominio puro
-      json/           # DTOs, serialización y checksum
-      validation/     # Validaciones del dominio
-      repository/     # Interfaces de repositorio
-      sync/           # Interfaces de sincronización
-      auth/           # Interfaces de autenticación
-    src/test/kotlin/com/yukiteka/shared/
-  android/
-    build.gradle.kts
-    lint.xml
-    src/main/AndroidManifest.xml
-    src/main/kotlin/com/yukiteka/android/
-      MainActivity.kt
-      ui/             # Pantalla placeholder y tema
-    src/main/res/     # Inglés, español, tema e iconos
-    src/test/         # Pruebas unitarias de configuración
-    src/androidTest/  # Pruebas de interfaz con Compose
+mobile/
+  settings.gradle.kts
+  build.gradle.kts
+  gradle.properties
+  gradle/
+    libs.versions.toml
+    wrapper/
+      gradle-wrapper.jar
+      gradle-wrapper.properties
+  gradlew
+  gradlew.bat
+  app/
+    shared/
+      build.gradle.kts
+      src/main/kotlin/com/yukiteka/shared/
+        model/          # Dominio puro
+        json/           # DTOs, serialización y checksum
+        validation/     # Validaciones del dominio
+        repository/     # Interfaces de repositorio
+        sync/           # Interfaces de sincronización
+        auth/           # Interfaces de autenticación
+      src/test/kotlin/com/yukiteka/shared/
+    android/
+      build.gradle.kts
+      lint.xml
+      src/main/AndroidManifest.xml
+      src/main/kotlin/com/yukiteka/android/
+        MainActivity.kt
+        ui/             # Pantalla placeholder y tema
+      src/main/res/     # Inglés, español, tema e iconos
+      src/test/         # Pruebas unitarias de configuración
+      src/androidTest/  # Pruebas de interfaz con Compose
 ```
 
-`schemas/` se incluye como recurso de test de `:app:shared`, de modo que la prueba del contrato usa los mismos archivos versionados que los clientes.
+`mobile/app/shared` añade la carpeta `schemas/` de la raíz del repositorio como recurso de test, de modo que la prueba del contrato usa los mismos archivos versionados que los clientes.
 
 ## 5. Kotlin y AGP 9
 
@@ -145,7 +148,11 @@ Las versiones se declaran en `gradle/libs.versions.toml`.
 
 ## 7. Comandos
 
+Los comandos se ejecutan desde `mobile/`:
+
 ```powershell
+cd mobile
+
 # Compilar y probar el dominio y el contrato
 .\gradlew.bat :app:shared:test
 
@@ -185,12 +192,12 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
 ## 9. Notas de Windows
 
-- Usar `.\gradlew.bat` y `npm.cmd`.
+- Usar `.\gradlew.bat` desde `mobile/` y `npm.cmd` desde `web/` cuando exista.
 - `npm.ps1` puede estar bloqueado por la política de ejecución.
 - Evitar rutas con caracteres problemáticos.
 - Los finales de línea se normalizan con `.gitattributes`.
 - El wrapper de Gradle debe conservar LF en `gradlew`.
-- `local.properties` contiene la ruta local del SDK y no se versiona.
+- `mobile/local.properties` contiene la ruta local del SDK y no se versiona.
 
 ## 10. Problemas conocidos
 

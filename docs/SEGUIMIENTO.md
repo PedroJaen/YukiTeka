@@ -198,23 +198,24 @@ Commits de la rama:
 - Aplicación Android mínima: `MainActivity`, tema claro/oscuro, pantalla placeholder, recursos en inglés y español e icono adaptativo.
 - Exclusión de copias de seguridad y extracción de datos.
 - Creación de `web/README.md` como marcador documental.
+- Reestructuración del 2026-12-12: todo el proyecto Android se movió a `mobile/`, con la raíz Gradle dentro, para separarlo de `web/` en el mismo repositorio.
 - Actualización de la documentación afectada y de los ADR.
 
 ### Archivos creados o modificados
 
 | Archivo | Cambio |
 |---|---|
-| `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties` | Configuración raíz de Gradle |
-| `gradle/libs.versions.toml` | Catálogo de versiones |
-| `gradle/wrapper/*`, `gradlew`, `gradlew.bat` | Wrapper de Gradle 9.6.1 |
-| `app/shared/build.gradle.kts` | Módulo Kotlin/JVM y recursos de test |
-| `app/shared/src/main/kotlin/com/yukiteka/shared/` | Dominio, validaciones, JSON, interfaces |
-| `app/shared/src/test/kotlin/com/yukiteka/shared/` | 42 pruebas JVM |
-| `app/android/build.gradle.kts`, `app/android/lint.xml` | Módulo Android y lint |
-| `app/android/src/main/AndroidManifest.xml` | Manifiesto, backup y extracción |
-| `app/android/src/main/kotlin/com/yukiteka/android/` | `MainActivity`, tema y placeholder |
-| `app/android/src/main/res/` | Recursos, tema, iconos y backup |
-| `app/android/src/test/`, `app/android/src/androidTest/` | 2 pruebas unitarias y 2 instrumentadas |
+| `mobile/settings.gradle.kts`, `mobile/build.gradle.kts`, `mobile/gradle.properties` | Configuración raíz de Gradle |
+| `mobile/gradle/libs.versions.toml` | Catálogo de versiones |
+| `mobile/gradle/wrapper/*`, `mobile/gradlew`, `mobile/gradlew.bat` | Wrapper de Gradle 9.6.1 |
+| `mobile/app/shared/build.gradle.kts` | Módulo Kotlin/JVM y recursos de test |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/` | Dominio, validaciones, JSON, interfaces |
+| `mobile/app/shared/src/test/kotlin/com/yukiteka/shared/` | 42 pruebas JVM |
+| `mobile/app/android/build.gradle.kts`, `mobile/app/android/lint.xml` | Módulo Android y lint |
+| `mobile/app/android/src/main/AndroidManifest.xml` | Manifiesto, backup y extracción |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/` | `MainActivity`, tema y placeholder |
+| `mobile/app/android/src/main/res/` | Recursos, tema, iconos y backup |
+| `mobile/app/android/src/test/`, `mobile/app/android/src/androidTest/` | 2 pruebas unitarias y 2 instrumentadas |
 | `web/README.md` | Marcador del cliente web |
 | `docs/BUILD.md`, `docs/TESTING.md`, `docs/ARCHITECTURE.md` | Estado real de la Fase 1 |
 | `docs/DATA_MODEL.md`, `docs/JSON_FORMAT.md` | Implementación del contrato |
@@ -222,6 +223,8 @@ Commits de la rama:
 | `README.md`, `.gitignore` | Estado del proyecto y exclusiones |
 
 ### Comprobaciones ejecutadas
+
+Todos los comandos se ejecutaron desde `mobile/`.
 
 | Comprobación | Método | Resultado |
 |---|---|---|
@@ -258,7 +261,13 @@ Avisos de lint intencionados:
 ### Git
 
 - Rama de trabajo: `app/Fase-1-Estructura-Android`.
-- Commits locales preparados en esta rama.
+- Tras la reestructuración se repitieron todas las comprobaciones desde `mobile/` con el mismo resultado.
+- Commits locales de la fase:
+  - `build: add Gradle project structure and version catalog`
+  - `feat(shared): add domain model, validation and JSON contract`
+  - `feat(android): add minimal Compose application with i18n`
+  - `docs: record Phase 1 implementation and platform decisions`
+  - `refactor: move Android project under mobile/`
 - No se ha publicado nada en `origin` ni se ha fusionado en `main`; requiere autorización explícita.
 
 ### Pendiente

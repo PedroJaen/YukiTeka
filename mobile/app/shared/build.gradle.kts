@@ -17,7 +17,7 @@ dependencies {
 
 sourceSets {
     named("test") {
-        resources.srcDir(rootProject.file("schemas"))
+        resources.srcDir(rootProject.projectDir.parentFile.resolve("schemas"))
     }
 }
 

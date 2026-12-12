@@ -10,7 +10,7 @@ YukiTeka tendrá una aplicación Android y una aplicación web. Android debe com
 
 ## Decisión
 
-- La raíz de Gradle está en el directorio principal del repositorio.
+- La raíz de Gradle está en `mobile/`, separada de `web/`.
 - Se usan dos módulos:
   - `:app:shared`: Kotlin/JVM puro, con dominio, validaciones y DTOs JSON.
   - `:app:android`: aplicación Android con Compose, Room y adaptadores de plataforma.
@@ -30,6 +30,10 @@ YukiTeka tendrá una aplicación Android y una aplicación web. Android debe com
 - La web no reutiliza código Kotlin; debe implementar el mismo contrato.
 - El contrato JSON se convierte en la pieza crítica de interoperabilidad.
 - La estructura debe crearse en la Fase 1; en la Fase 0 solo se documenta.
+
+## Actualización (2026-12-12)
+
+Durante la Fase 1 el proyecto Android se movió a `mobile/` para separarlo de `web/` dentro del mismo repositorio. La raíz de Gradle, el wrapper y los módulos `:app:shared` y `:app:android` viven ahora dentro de `mobile/`. Los comandos de Gradle se ejecutan desde esa carpeta. Los nombres de los módulos no cambian.
 
 ## Referencias
 

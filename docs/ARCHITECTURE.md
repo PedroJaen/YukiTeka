@@ -63,23 +63,27 @@ Cada cliente mantiene su propia persistencia local. Google Drive contiene el arc
 
 ```text
 YukiTeka/
-├── app/
-│   ├── android/       # Aplicación Android
-│   └── shared/        # Dominio y contrato JSON en Kotlin/JVM
+├── mobile/            # Cliente Android (raíz Gradle)
+│   ├── app/
+│   │   ├── android/   # Aplicación Android
+│   │   └── shared/    # Dominio y contrato JSON en Kotlin/JVM
+│   ├── gradle/
+│   ├── build.gradle.kts
+│   ├── settings.gradle.kts
+│   ├── gradle.properties
+│   ├── gradlew
+│   └── gradlew.bat
 ├── web/               # Aplicación web (Fase 6)
 ├── docs/
-├── schemas/
-├── settings.gradle.kts
-├── build.gradle.kts
-├── gradle/
-├── gradlew
-└── gradlew.bat
+└── schemas/
 ```
 
-La raíz Gradle está en el directorio principal del repositorio. Los módulos son:
+La raíz Gradle está en `mobile/`, separada de `web/`. Los módulos son:
 
 - `:app:shared`: Kotlin/JVM puro. Contiene modelos de dominio, validaciones, normalización, consultas y DTOs del formato JSON. No depende de Android.
 - `:app:android`: aplicación Android con Compose, temas, navegación, persistencia Room y adaptadores de sincronización. En la Fase 1 solo incluye la pantalla placeholder, el tema y las pruebas.
+
+Los comandos de Gradle se ejecutan desde `mobile/`.
 
 La web tendrá su propio proyecto TypeScript y compartirá el **contrato de datos** definido en `schemas/`, no el código Kotlin.
 

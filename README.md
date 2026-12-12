@@ -63,13 +63,19 @@ El detalle está en [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ```text
 YukiTeka/
-├── app/
-│   ├── android/          # Aplicación Android (Compose)
-│   └── shared/           # Dominio y contrato JSON en Kotlin/JVM
+├── mobile/               # Cliente Android (raíz Gradle)
+│   ├── app/
+│   │   ├── android/      # Aplicación Android (Compose)
+│   │   └── shared/       # Dominio y contrato JSON en Kotlin/JVM
+│   ├── gradle/           # Catálogo de versiones y wrapper
+│   ├── build.gradle.kts
+│   ├── settings.gradle.kts
+│   ├── gradle.properties
+│   ├── gradlew
+│   └── gradlew.bat
 ├── web/                  # Marcador documental; React + TypeScript en Fase 6
 ├── docs/                 # Documentación del proyecto
 ├── schemas/              # JSON Schema del formato de biblioteca
-├── gradle/               # Catálogo de versiones y wrapper
 ├── AGENTS.md
 ├── README.md
 └── ...

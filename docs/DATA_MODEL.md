@@ -219,7 +219,7 @@ El checksum se calcula sobre la serialización canónica de `publications`, sin 
 
 ## 12. Implementación en Fase 1
 
-El modelo vive en `app/shared/src/main/kotlin/com/yukiteka/shared/`:
+El modelo vive en `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/`:
 
 | Elemento | Archivo |
 |---|---|

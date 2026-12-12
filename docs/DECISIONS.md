@@ -10,7 +10,7 @@ Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecue
 | D-002 | `namespace` `com.yukiteka` | Aprobada | 2026-12-11 | ADR-0002 |
 | D-003 | `minSdk` 26 | Aprobada | 2026-12-11 | ADR-0002 |
 | D-004 | `compileSdk`/`targetSdk` 36; actualización a 37 cuando sea estable | Aprobada | 2026-12-11 | ADR-0002 |
-| D-005 | Módulos `:app:shared` (Kotlin/JVM) y `:app:android`; raíz Gradle en el repositorio | Aprobada | 2026-12-11 | ADR-0001 |
+| D-005 | Módulos `:app:shared` (Kotlin/JVM) y `:app:android`; raíz Gradle en `mobile/` (ver D-031) | Aprobada | 2026-12-11 | ADR-0001 |
 | D-006 | `:app:shared` independiente de Android | Aprobada | 2026-12-11 | ADR-0001 |
 | D-007 | La web comparte contrato JSON, no código Kotlin | Aprobada | 2026-12-11 | ADR-0007 |
 | D-008 | Proyecto propietario; sin archivo `LICENSE` ni licencia de reutilización | Aprobada | 2026-12-11 | ADR-0007 |
@@ -36,6 +36,7 @@ Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecue
 | D-028 | Publicidad AdMob solo con banners adaptativos y UMP, en Fase 5 | Aprobada | 2026-12-11 | ADR-0007 |
 | D-029 | Con `compileSdk 36` se fijan Compose BOM 2026.06.01, Lifecycle 2.10.0, Activity Compose 1.13.0 y Core KTX 1.18.0; se revisará al adoptar API 37 | Aprobada | 2026-12-11 | ADR-0002, `docs/BUILD.md` |
 | D-030 | El decodificador JSON rechaza propiedades desconocidas; el ejemplo se valida contra el esquema en pruebas JVM con networknt 3.0.9 | Aprobada | 2026-12-11 | ADR-0004, `docs/JSON_FORMAT.md` |
+| D-031 | El cliente Android vive en `mobile/` con su propia raíz Gradle, separado de `web/`; se mantienen los módulos `:app:shared` y `:app:android` | Aprobada | 2026-12-12 | ADR-0001, `docs/BUILD.md` |
 
 ## 2. Decisiones pendientes de validación
 

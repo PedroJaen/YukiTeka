@@ -155,9 +155,10 @@ Pendiente para fases posteriores:
 
 ## 6. Comandos
 
-Windows:
+Windows, desde `mobile/`:
 
 ```powershell
+cd mobile
 .\gradlew.bat :app:shared:test
 .\gradlew.bat :app:android:testDebugUnitTest
 .\gradlew.bat :app:android:lintDebug

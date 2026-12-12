@@ -177,9 +177,10 @@ Si no hay autorización, los cambios se dejan preparados localmente.
 
 ## 14. Comandos de referencia
 
-Los comandos definitivos se documentarán en `docs/BUILD.md` cuando exista el proyecto Gradle. En Windows se usarán los wrappers:
+Los comandos definitivos se documentan en `docs/BUILD.md`. El proyecto Android vive en `mobile/`; en Windows se ejecutan sus wrappers desde esa carpeta:
 
 ```powershell
+cd mobile
 .\gradlew.bat :app:shared:test
 .\gradlew.bat :app:android:testDebugUnitTest
 .\gradlew.bat :app:android:lintDebug
