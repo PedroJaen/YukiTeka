@@ -69,6 +69,14 @@ Además, según la fase:
 
 Cada cambio relevante debe dejar constancia en `docs/SEGUIMIENTO.md` con fecha, fase, archivos, pruebas ejecutadas y pendientes.
 
+Regla permanente de documentación:
+
+- Cada vez que se realice un cambio (código, configuración, dependencias, pruebas o estructura), se debe actualizar en el mismo trabajo toda la documentación afectada.
+- Como mínimo, revisar y actualizar `README.md` y `docs/SEGUIMIENTO.md` en cada cambio, aunque el cambio parezca menor.
+- Si el cambio altera versiones, comandos, arquitectura, modelo de datos, formato, pruebas o estado de una fase, actualizar también el documento correspondiente (`docs/BUILD.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/JSON_FORMAT.md`, `docs/TESTING.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md` o los ADR).
+- La documentación debe describir el estado real y verificable, nunca una intención futura presentada como implementada.
+- No se considera terminado un cambio hasta que su documentación esté actualizada.
+
 ## 6. Calidad del código
 
 - Priorizar código limpio, legible y mantenible.
