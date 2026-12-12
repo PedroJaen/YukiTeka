@@ -402,13 +402,16 @@ Avisos de lint intencionados:
 - Commits locales de la fase:
   - `7c06fc2 docs: require documentation updates with every change`
   - `fee4a47 feat(android): add Room persistence, local CRUD and Phase 2 docs`
-- No se ha hecho push ni merge a `main`; ambas operaciones requieren autorización explícita e individual.
+  - `73ad31e docs: record Phase 2 local commits`
+- Rama publicada en `origin` el 2026-12-12 tras autorización explícita e individual del usuario. El `push` se limitó a `app/Fase-2-Persistencia-Room`.
+- El commit `docs: record Phase 2 branch publication` registra esta publicación en local y queda pendiente de un `push` autorizado.
+- No se ha fusionado en `main`; el merge requiere autorización explícita e individual.
 
 ### Pendiente
 
 - Revisión y aprobación explícita de la Fase 2 por parte del usuario.
 - No iniciar la Fase 3 hasta la aprobación.
-- Push y merge a `main` solo con autorización individual.
+- Merge a `main` solo con autorización individual.
 
 ---
 
