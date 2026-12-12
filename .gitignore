@@ -8,6 +8,9 @@ build/
 **/build/
 .kotlin/
 !**/gradle/wrapper/gradle-wrapper.jar
+
+# Archivo generado por Android Studio para la JVM del daemon
+gradle-daemon-jvm.properties
 gradle-app.setting
 .gradletasknamecache
 

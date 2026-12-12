@@ -249,6 +249,7 @@ Avisos de lint intencionados:
 | `android:name=".MainActivity"` no resolvía por el `namespace` | Se usó el nombre completo `com.yukiteka.android.MainActivity` |
 | Los iconos adaptativos en `mipmap-anydpi` no enlazaban | Se mantuvo `mipmap-anydpi-v26` y se ignoró `ObsoleteSdkInt` en `lint.xml` |
 | El decodificador aceptaba propiedades desconocidas | Se hizo estricto y se añadió prueba de rechazo (D-030) |
+| Android Studio generó `gradle-daemon-jvm.properties` con Java 25 y añadió `org.gradle.tooling.parallel` a `gradle.properties` | Se ignoró el archivo del daemon y se revirtió el cambio no aprobado de `gradle.properties` |
 
 ### Limitaciones conocidas
 
