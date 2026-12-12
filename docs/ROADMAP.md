@@ -1,6 +1,6 @@
 # Roadmap de YukiTeka
 
-> **Estado:** Fase 0 aprobada el 2026-12-11. Fase 1 en revisión. Las fases 2–9 están planificadas y no implementadas. Cada fase requiere la aprobación del usuario antes de comenzar la siguiente.
+> **Estado:** Fase 0 aprobada el 2026-12-11 y Fase 1 aprobada el 2026-12-12. Fase 2 en revisión. Las fases 3–9 están planificadas y no implementadas. Cada fase requiere la aprobación del usuario antes de comenzar la siguiente.
 
 ## 1. Reglas del roadmap
 
@@ -15,8 +15,8 @@
 | Fase | Nombre | Estado |
 |---|---|---|
 | 0 | Análisis, arquitectura y documentación | Aprobada |
-| 1 | Estructura Android, dominio y contrato JSON | En revisión |
-| 2 | Persistencia local Room y CRUD | Planificada |
+| 1 | Estructura Android, dominio y contrato JSON | Aprobada |
+| 2 | Persistencia local Room y CRUD | En revisión |
 | 3 | Autenticación Google y sincronización Drive | Planificada |
 | 4 | Funcionalidades completas Android | Planificada |
 | 5 | Publicación y AdMob | Planificada |
@@ -120,7 +120,7 @@
 | Sin Drive, Room ni AdMob | Dependencias revisadas | Cumplido |
 | `web/` solo documentación | `web/README.md` | Cumplido |
 | Pruebas y build ejecutados | 42 JVM + 2 unitarias + 2 instrumentadas; lint 0 errores | Cumplido |
-| Aprobación del usuario | Pendiente | Pendiente |
+| Aprobación del usuario | Aprobada el 2026-12-12 | Cumplido |
 
 El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO.md`.
 
@@ -130,17 +130,20 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 
 **Objetivo:** biblioteca local funcional sin sincronización.
 
-### Tareas previstas
+### Tareas
 
-- Entidades Room alineadas con el modelo.
-- DAOs y consultas.
-- Migraciones y exportación de esquema.
-- Repositorios locales.
-- CRUD de publicaciones.
-- Búsqueda, filtros y ordenación.
-- Formularios con validación.
-- Datos de demostración solo en `debug`.
-- Pruebas de persistencia y migración.
+| ID | Tarea | Prioridad | Depende de | Salida |
+|---|---|---|---|---|
+| F2-01 | Definir entidades Room alineadas con el modelo | P0 | Fase 1 | `PublicationEntity` |
+| F2-02 | Implementar DAO y consultas parametrizadas | P0 | F2-01 | `PublicationDao`, `PublicationQuerySql` |
+| F2-03 | Exportar el esquema y fijar la versión 1 | P0 | F2-01 | `schemas/…/1.json` |
+| F2-04 | Implementar el repositorio local | P0 | F2-02 | `RoomPublicationRepository` |
+| F2-05 | Implementar casos de uso y validación | P0 | Fase 1 | `PublicationService`, `PublicationFactory` |
+| F2-06 | CRUD con borrado lógico | P0 | F2-04, F2-05 | Crear, editar, consultar y borrar |
+| F2-07 | Búsqueda, filtros y ordenación | P0 | F2-02 | `SearchNormalizer`, `PublicationQuery` |
+| F2-08 | Navegación y pantallas Compose | P0 | F2-06, F2-07 | Lista, detalle y formulario |
+| F2-09 | Datos de demostración solo en `debug` | P1 | F2-06 | `DebugSeed` |
+| F2-10 | Pruebas y documentación de la fase | P0 | F2-01 a F2-09 | Resultados reales |
 
 ### Criterios de aceptación
 
@@ -149,6 +152,22 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 - La búsqueda funciona con Unicode.
 - Las migraciones están probadas.
 - No hay sincronización todavía.
+
+### Resultado de la ejecución (2026-12-12)
+
+| Criterio | Evidencia | Estado |
+|---|---|---|
+| Crear, leer, editar y borrar | `PublicationService`, formularios y borrado lógico con confirmación; pruebas de servicio y DAO | Cumplido |
+| Persistencia tras reiniciar | `DatabasePersistenceTest` cierra y reabre la base de datos y recupera la publicación | Cumplido |
+| Búsqueda con Unicode | `SearchNormalizerTest`, `PublicationSearchTextTest` y `PublicationDaoTest` con español, japonés y cirílico | Cumplido |
+| Migraciones probadas | `DatabaseSchemaTest` valida la creación del esquema v1 exportado con `MigrationTestHelper`; todavía no existe una migración histórica | Parcial, justificado |
+| Sin sincronización | No hay dependencias ni código de Google Drive | Cumplido |
+| Pruebas y build ejecutados | 59 JVM + 13 unitarias Android + 20 instrumentadas; lint 0 errores y 2 avisos intencionados; `assembleDebug` correcto | Cumplido |
+| Aprobación del usuario | Pendiente | Pendiente |
+
+La prueba de esquema v1 es honesta: no se presenta como una migración. La primera migración real se añadirá junto con el primer cambio de esquema. El detalle de comandos y resultados está en `docs/BUILD.md`, `docs/TESTING.md` y `docs/SEGUIMIENTO.md`.
+
+> **Nota de dependencias:** `navigation-compose 2.10.2` exige `compileSdk 37`. Para mantener el baseline aprobado de API 36 se fijó `navigation-compose 2.9.8` (D-035).
 
 ---
 

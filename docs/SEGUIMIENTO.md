@@ -279,6 +279,137 @@ Avisos de lint intencionados:
 
 ---
 
+## 2026-12-12 — Fase 1 aprobada y publicada
+
+**Estado:** Fase 1 aprobada. Fase 2 iniciada.
+
+### Trabajo realizado
+
+- Revisión y aprobación explícita de la Fase 1 por parte del usuario.
+- Merge por fast-forward de `app/Fase-1-Estructura-Android` en `main`.
+- Publicación de `main` en `origin` tras autorización explícita e individual.
+
+### Git
+
+- `main` y `origin/main` apuntan al commit `c98f879`.
+- La rama `app/Fase-1-Estructura-Android` conserva el mismo commit.
+- No se creó ningún remoto nuevo ni se modificó la configuración de Git.
+- La rama de Fase 2, `app/Fase-2-Persistencia-Room`, se creó desde `main`.
+
+### Limitaciones conocidas
+
+- Se mantienen las limitaciones de la Fase 1: sin persistencia, sincronización, autenticación ni proyecto web.
+
+### Pendiente
+
+- Completar la Fase 2 y solicitar su aprobación antes de fusionar o publicar.
+
+---
+
+## 2026-12-12 — Fase 2: persistencia Room y CRUD local
+
+**Estado:** Fase 2 en revisión. Existe persistencia local Room, CRUD de publicaciones, búsqueda, filtros, ordenación y navegación Compose. No hay sincronización, autenticación ni proyecto web.
+
+### Trabajo realizado
+
+- Añadidas las dependencias de la fase: Room 2.8.5, KSP 2.3.15, Navigation Compose 2.9.8, serialización y coroutines en Android, y Room Testing.
+- Fijado `navigation-compose 2.9.8` porque 2.10.2 exige `compileSdk 37` y arrastra Lifecycle 2.11 (D-035).
+- Ampliado el dominio compartido con `PublicationDraft`, `PublicationFactory`, `PublicationService`, `PublicationValidationException`, `PublicationQuery`, `PublicationSort`, `SearchNormalizer` y `PublicationSearchText`.
+- Ampliada la interfaz `PublicationRepository` con `observe(query)`, `observeById`, `findById` y `save`.
+- Implementada la capa de datos Android: `PublicationEntity`, `PublicationDao`, `PublicationMapper`, `PublicationQuerySql`, `RoomPublicationRepository` y `YukiTekaDatabase` versión 1 con esquema exportado.
+- Implementados la aplicación y el contenedor manual de dependencias: `YukiTekaApplication` y `AppContainer`.
+- Implementadas las pantallas Compose de lista, detalle y edición con sus ViewModels, navegación y recursos en inglés y español.
+- Implementado el borrado lógico con confirmación y mensaje de error.
+- Añadida una semilla de demostración idempotente solo en `src/debug`, sin datos ficticios en release.
+- Corregidos los avisos reales de lint: plural español `many`, recurso de error de borrado no mostrado y recurso de validación sin uso.
+- Actualizada la documentación de la fase.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `AGENTS.md` | Regla permanente de actualización documental en cada cambio |
+| `mobile/gradle/libs.versions.toml`, `mobile/build.gradle.kts` | Room, KSP, Navigation, serialización y coroutines |
+| `mobile/app/android/build.gradle.kts` | Plugins KSP/Room, dependencias y `schemaDirectory` |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/PublicationDraft.kt` | Modelo editable |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/query/` | Consulta y ordenación |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/search/` | Normalización y texto de búsqueda |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/service/` | Casos de uso, fábrica y error de validación |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/repository/Repositories.kt` | Observación por consulta e identificador |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/` | Entidad, DAO, base de datos, mapper, SQL y repositorio |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/AppContainer.kt`, `YukiTekaApplication.kt` | Composición de dependencias |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/` | Navegación, lista, detalle, edición, ViewModels y textos |
+| `mobile/app/android/src/main/res/values/strings.xml`, `values-es/strings.xml` | Recursos de las pantallas y plurales |
+| `mobile/app/android/src/debug/` | Semilla de demostración y Application de debug |
+| `mobile/app/android/schemas/` | Esquema Room versión 1 exportado |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/data/` | Pruebas de mapper y SQL |
+| `mobile/app/android/src/androidTest/kotlin/com/yukiteka/android/` | Pruebas de DAO, persistencia, esquema e interfaz |
+| `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/BUILD.md`, `docs/TESTING.md`, `docs/I18N.md` | Estado real de la Fase 2 |
+| `docs/ROADMAP.md`, `docs/DECISIONS.md`, `docs/adr/ADR-0008-persistencia-room.md` | Resultado, D-032 a D-035 y ADR |
+| `README.md`, `docs/SEGUIMIENTO.md` | Estado del proyecto y este registro |
+
+### Comprobaciones ejecutadas
+
+Todos los comandos se ejecutaron desde `mobile/`.
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas de dominio y contrato | `.\gradlew.bat :app:shared:test` | 59 pruebas, 0 fallos |
+| Pruebas unitarias Android | `.\gradlew.bat :app:android:testDebugUnitTest` | 13 pruebas, 0 fallos |
+| Compilación del APK de test | `.\gradlew.bat :app:android:assembleDebugAndroidTest` | Correcto |
+| Pruebas instrumentadas | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 20 pruebas en AVD `Medium_Phone_API_37.0`, 0 fallos |
+| Lint | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
+
+Desglose JVM: `JsonSchemaValidationTest` 5, `LibraryJsonTest` 12, `PublicationServiceTest` 7, `SearchNormalizerTest` 7, `PublicationSearchTextTest` 3, `IdentifiersTest` 6, `LibraryValidatorTest` 3, `PublicationValidatorTest` 16.
+
+Desglose Android: `BuildConfigurationTest` 2, `PublicationMapperTest` 5 y `PublicationQuerySqlTest` 6.
+
+Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 1, `PublicationDaoTest` 7, `LibraryScreenTest` 4, `PublicationDetailScreenTest` 3 y `PublicationEditScreenTest` 4.
+
+Avisos de lint intencionados:
+
+- `OldTargetApi`: `targetSdk 36` mientras API 37 está disponible.
+- `GradleDependency`: existe un `compileSdk` más nuevo.
+
+### Problemas encontrados y resoluciones
+
+| Problema | Resolución |
+|---|---|
+| `navigation-compose 2.10.2` exigía `compileSdk 37` y Lifecycle 2.11 | Se fijó `navigation-compose 2.9.8` (D-035) |
+| El esquema de Room debía estar disponible en androidTest | El plugin de Room lo copia a los assets con `copyRoomSchemasToAndroidTestAssets` |
+| `MigrationTestHelper` cambió su API | Se usó como regla con `@get:Rule` y `closeWhenFinished` |
+| `createComposeRule` de JUnit4 estaba obsoleto | Se migró a `androidx.compose.ui.test.junit4.v2` |
+| El botón de guardar quedaba fuera de pantalla en la prueba | Se localizó el ancestro con desplazamiento y se usó `performScrollTo` |
+| El mensaje de fallo de borrado no se mostraba | Se añadió `SnackbarHost` y `LaunchedEffect` |
+| Faltaba el plural español `many` y sobraba un recurso sin uso | Se corrigieron ambos |
+
+### Limitaciones conocidas
+
+- No existe sincronización con Google Drive ni autenticación.
+- No existe proyecto web; `web/` solo contiene documentación.
+- Solo existe la versión 1 del esquema Room; no hay migración histórica. `DatabaseSchemaTest` valida la creación del esquema, no una migración.
+- No hay prueba automatizada de paridad de claves entre inglés y español.
+- La portada se edita como URL y se persiste, pero no se renderiza como imagen en las pantallas.
+- Los campos personalizados se conservan y se muestran en el detalle, pero todavía no se editan desde el formulario.
+- La búsqueda no aplica tokenización lingüística avanzada; usa coincidencia de tokens normalizados.
+- El AVD utilizado es API 37; la aplicación compila contra API 36 con `minSdk 26`.
+- La compartición de `appDataFolder` entre Android y web sigue sin validar.
+
+### Git
+
+- Rama de trabajo: `app/Fase-2-Persistencia-Room`, creada desde `main` (`c98f879`).
+- Los cambios de la fase se preparan en un commit local descriptivo.
+- No se ha hecho push ni merge a `main`; ambas operaciones requieren autorización explícita e individual.
+
+### Pendiente
+
+- Revisión y aprobación explícita de la Fase 2 por parte del usuario.
+- No iniciar la Fase 3 hasta la aprobación.
+- Push y merge a `main` solo con autorización individual.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown

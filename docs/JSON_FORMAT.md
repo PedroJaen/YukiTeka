@@ -1,6 +1,6 @@
 # Formato JSON de YukiTeka
 
-> **Estado:** Fase 1 en revisión. El contrato está definido, existe serialización en `:app:shared` y el ejemplo se valida contra el esquema en pruebas JVM. La escritura remota y la importación real todavía no existen.
+> **Estado:** Fase 1 aprobada y Fase 2 en revisión. El contrato está definido, existe serialización en `:app:shared` y el ejemplo se valida contra el esquema en pruebas JVM. La escritura remota y la importación real todavía no existen; la Fase 2 solo añade persistencia local.
 
 ## 1. Propósito
 

@@ -1,0 +1,403 @@
+package com.yukiteka.android.ui.edit
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.yukiteka.R
+import com.yukiteka.android.ui.forField
+import com.yukiteka.android.ui.labelResource
+import com.yukiteka.android.ui.validationMessage
+import com.yukiteka.shared.model.PublicationType
+import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.validation.ValidationIssue
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PublicationEditScreen(
+    state: PublicationEditUiState,
+    onFormChange: (PublicationForm) -> Unit,
+    onSave: () -> Unit,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val form = state.form
+    val enabled = !state.isSaving && !state.isLoading && !state.loadFailed
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(
+                            if (state.isNew) R.string.edit_title_new else R.string.edit_title_edit,
+                        ),
+                    )
+                },
+                navigationIcon = {
+                    TextButton(onClick = onBack) {
+                        Text(stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    TextButton(onClick = onSave, enabled = enabled) {
+                        Text(
+                            text = stringResource(
+                                if (state.isSaving) R.string.action_saving else R.string.action_save,
+                            ),
+                        )
+                    }
+                },
+            )
+        },
+    ) { contentPadding ->
+        Box(
+            modifier = Modifier
+                .padding(contentPadding)
+                .fillMaxSize(),
+        ) {
+            when {
+                state.isLoading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+
+                state.loadFailed -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(R.string.edit_load_error),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    TextButton(onClick = onRetry) {
+                        Text(stringResource(R.string.action_retry))
+                    }
+                }
+
+                else -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .imePadding()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    FormTextField(
+                        value = form.title,
+                        onValueChange = { onFormChange(form.copy(title = it)) },
+                        label = stringResource(R.string.edit_field_title),
+                        issues = state.issues.forField("title"),
+                        enabled = enabled,
+                    )
+                    FormTextField(
+                        value = form.originalTitle,
+                        onValueChange = { onFormChange(form.copy(originalTitle = it)) },
+                        label = stringResource(R.string.edit_field_original_title),
+                        issues = state.issues.forField("originalTitle"),
+                        enabled = enabled,
+                    )
+                    FormTextField(
+                        value = form.authors,
+                        onValueChange = { onFormChange(form.copy(authors = it)) },
+                        label = stringResource(R.string.edit_field_authors),
+                        issues = state.issues.forField("authors"),
+                        enabled = enabled,
+                    )
+
+                    SectionTitle(stringResource(R.string.edit_field_publication_date))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FormTextField(
+                            value = form.year,
+                            onValueChange = { onFormChange(form.copy(year = it)) },
+                            label = stringResource(R.string.edit_field_year),
+                            issues = state.issues.forField("publicationDate.year"),
+                            enabled = enabled,
+                            modifier = Modifier.weight(1.2f),
+                            keyboardType = KeyboardType.Number,
+                        )
+                        FormTextField(
+                            value = form.month,
+                            onValueChange = { onFormChange(form.copy(month = it)) },
+                            label = stringResource(R.string.edit_field_month),
+                            issues = state.issues.forField("publicationDate.month"),
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f),
+                            keyboardType = KeyboardType.Number,
+                        )
+                        FormTextField(
+                            value = form.day,
+                            onValueChange = { onFormChange(form.copy(day = it)) },
+                            label = stringResource(R.string.edit_field_day),
+                            issues = state.issues.forField("publicationDate.day"),
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f),
+                            keyboardType = KeyboardType.Number,
+                        )
+                    }
+                    DateIssues(issues = state.issues.forField("publicationDate"))
+
+                    SectionTitle(stringResource(R.string.edit_field_type))
+                    ChipRow {
+                        PublicationType.entries.forEach { type ->
+                            FilterChip(
+                                selected = form.type == type,
+                                onClick = { onFormChange(form.copy(type = type)) },
+                                enabled = enabled,
+                                label = { Text(stringResource(type.labelResource)) },
+                            )
+                        }
+                    }
+
+                    FormTextField(
+                        value = form.publisher,
+                        onValueChange = { onFormChange(form.copy(publisher = it)) },
+                        label = stringResource(R.string.edit_field_publisher),
+                        issues = state.issues.forField("publisher"),
+                        enabled = enabled,
+                    )
+                    FormTextField(
+                        value = form.volume,
+                        onValueChange = { onFormChange(form.copy(volume = it)) },
+                        label = stringResource(R.string.edit_field_volume),
+                        issues = state.issues.forField("volume"),
+                        enabled = enabled,
+                    )
+                    FormTextField(
+                        value = form.language,
+                        onValueChange = { onFormChange(form.copy(language = it)) },
+                        label = stringResource(R.string.edit_field_language),
+                        issues = state.issues.forField("language"),
+                        enabled = enabled,
+                    )
+                    FormTextField(
+                        value = form.isbn,
+                        onValueChange = { onFormChange(form.copy(isbn = it)) },
+                        label = stringResource(R.string.edit_field_isbn),
+                        issues = state.issues.forField("isbn"),
+                        enabled = enabled,
+                    )
+                    FormTextField(
+                        value = form.issn,
+                        onValueChange = { onFormChange(form.copy(issn = it)) },
+                        label = stringResource(R.string.edit_field_issn),
+                        issues = state.issues.forField("issn"),
+                        enabled = enabled,
+                    )
+                    FormTextField(
+                        value = form.pageCount,
+                        onValueChange = { onFormChange(form.copy(pageCount = it)) },
+                        label = stringResource(R.string.edit_field_page_count),
+                        issues = state.issues.forField("pageCount"),
+                        enabled = enabled,
+                        keyboardType = KeyboardType.Number,
+                    )
+                    FormTextField(
+                        value = form.description,
+                        onValueChange = { onFormChange(form.copy(description = it)) },
+                        label = stringResource(R.string.edit_field_description),
+                        issues = state.issues.forField("description"),
+                        enabled = enabled,
+                        singleLine = false,
+                    )
+                    FormTextField(
+                        value = form.notes,
+                        onValueChange = { onFormChange(form.copy(notes = it)) },
+                        label = stringResource(R.string.edit_field_notes),
+                        issues = state.issues.forField("notes"),
+                        enabled = enabled,
+                        singleLine = false,
+                    )
+                    FormTextField(
+                        value = form.coverUrl,
+                        onValueChange = { onFormChange(form.copy(coverUrl = it)) },
+                        label = stringResource(R.string.edit_field_cover_url),
+                        issues = state.issues.forField("cover"),
+                        enabled = enabled,
+                    )
+                    if (state.hasCover) {
+                        FilterChip(
+                            selected = form.removeCover,
+                            onClick = { onFormChange(form.copy(removeCover = !form.removeCover)) },
+                            enabled = enabled,
+                            label = { Text(stringResource(R.string.edit_field_remove_cover)) },
+                        )
+                    }
+
+                    SectionTitle(stringResource(R.string.edit_field_status))
+                    ChipRow {
+                        ReadingStatus.entries.forEach { status ->
+                            FilterChip(
+                                selected = form.status == status,
+                                onClick = { onFormChange(form.copy(status = status)) },
+                                enabled = enabled,
+                                label = { Text(stringResource(status.labelResource)) },
+                            )
+                        }
+                    }
+
+                    SectionTitle(stringResource(R.string.edit_field_rating))
+                    ChipRow {
+                        FilterChip(
+                            selected = form.rating == null,
+                            onClick = { onFormChange(form.copy(rating = null)) },
+                            enabled = enabled,
+                            label = { Text(stringResource(R.string.rating_none)) },
+                        )
+                        (1..5).forEach { value ->
+                            FilterChip(
+                                selected = form.rating == value,
+                                onClick = { onFormChange(form.copy(rating = value)) },
+                                enabled = enabled,
+                                label = { Text(value.toString()) },
+                            )
+                        }
+                    }
+
+                    FormTextField(
+                        value = form.tags,
+                        onValueChange = { onFormChange(form.copy(tags = it)) },
+                        label = stringResource(R.string.edit_field_tags),
+                        issues = state.issues.forField("tags"),
+                        enabled = enabled,
+                    )
+
+                    if (state.hasCustomFields) {
+                        Text(
+                            text = stringResource(R.string.edit_field_custom_fields_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    if (state.saveFailed) {
+                        Text(
+                            text = stringResource(R.string.edit_save_error),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+                    Button(
+                        onClick = onSave,
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (state.isSaving) R.string.action_saving else R.string.action_save,
+                            ),
+                        )
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    issues: List<ValidationIssue>,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    singleLine: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
+) {
+    val message = validationMessage(issues)
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        label = { Text(label) },
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
+        isError = message != null,
+        supportingText = if (message != null) {
+            { Text(message) }
+        } else {
+            null
+        },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = keyboardType,
+            imeAction = if (singleLine) ImeAction.Next else ImeAction.Default,
+        ),
+    )
+}
+
+@Composable
+private fun DateIssues(issues: List<ValidationIssue>) {
+    val message = validationMessage(issues) ?: return
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+    )
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+@Composable
+private fun ChipRow(content: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        content()
+    }
+}

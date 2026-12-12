@@ -1,7 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">YukiTeka</string>
-    <string name="placeholder_title">Tu biblioteca empieza aquí</string>
-    <string name="placeholder_message">Se están preparando la base Android y el contrato de datos compartido. Las funciones de biblioteca llegarán en las próximas fases.</string>
-    <string name="placeholder_phase">Fase 1 · Base técnica</string>
+
+    <string name="action_add">Añadir publicación</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_saving">Guardando…</string>
+    <string name="action_back">Atrás</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_clear">Borrar</string>
+    <string name="action_clear_filters">Borrar filtros</string>
+
+    <string name="library_title">Mi biblioteca</string>
+    <string name="library_search_label">Buscar</string>
+    <string name="library_search_hint">Título, autor, ISBN…</string>
+    <string name="library_filter_type">Tipo</string>
+    <string name="library_filter_status">Estado</string>
+    <string name="library_filter_sort">Orden</string>
+    <string name="library_empty_title">Tu biblioteca está vacía</string>
+    <string name="library_empty_message">Añade tu primera publicación para empezar a construir tu biblioteca.</string>
+    <string name="library_no_results_title">Sin resultados</string>
+    <string name="library_no_results_message">Prueba otra búsqueda o borra los filtros.</string>
+    <string name="library_error">No se ha podido cargar la biblioteca.</string>
+    <plurals name="library_count">
+        <item quantity="one">%1$d publicación</item>
+        <item quantity="many">%1$d publicaciones</item>
+        <item quantity="other">%1$d publicaciones</item>
+    </plurals>
+
+    <string name="sort_title_asc">Título A–Z</string>
+    <string name="sort_title_desc">Título Z–A</string>
+    <string name="sort_updated_desc">Actualizadas recientemente</string>
+    <string name="sort_created_desc">Añadidas recientemente</string>
+    <string name="sort_rating_desc">Mejor valoradas</string>
+    <string name="sort_publication_date_desc">Fecha de publicación</string>
+
+    <string name="type_book">Libro</string>
+    <string name="type_comic">Cómic</string>
+    <string name="type_manga">Manga</string>
+    <string name="type_magazine">Revista</string>
+    <string name="type_other">Otras</string>
+
+    <string name="status_unread">Sin leer</string>
+    <string name="status_reading">Leyendo</string>
+    <string name="status_read">Leído</string>
+    <string name="status_abandoned">Abandonado</string>
+
+    <string name="rating_none">Sin valoración</string>
+    <string name="rating_value">%1$d / 5</string>
+
+    <string name="detail_title">Publicación</string>
+    <string name="detail_section_bibliographic">Datos bibliográficos</string>
+    <string name="detail_section_personal">Tus datos</string>
+    <string name="detail_section_metadata">Metadatos</string>
+    <string name="detail_authors">Autores</string>
+    <string name="detail_publisher">Editorial</string>
+    <string name="detail_volume">Volumen</string>
+    <string name="detail_publication_date">Fecha de publicación</string>
+    <string name="detail_type">Tipo</string>
+    <string name="detail_language">Idioma</string>
+    <string name="detail_isbn">ISBN</string>
+    <string name="detail_issn">ISSN</string>
+    <string name="detail_pages">Páginas</string>
+    <string name="detail_description">Descripción</string>
+    <string name="detail_status">Estado</string>
+    <string name="detail_rating">Valoración</string>
+    <string name="detail_tags">Etiquetas</string>
+    <string name="detail_notes">Notas</string>
+    <string name="detail_custom_fields">Campos personalizados</string>
+    <string name="detail_created">Creada</string>
+    <string name="detail_updated">Actualizada</string>
+    <string name="detail_revision">Revisión</string>
+    <string name="detail_deleted">Eliminada</string>
+    <string name="detail_not_found">Publicación no encontrada</string>
+    <string name="detail_error">No se ha podido cargar la publicación.</string>
+    <string name="detail_delete_failed">No se ha podido eliminar la publicación.</string>
+    <string name="detail_delete_title">¿Eliminar la publicación?</string>
+    <string name="detail_delete_message">La publicación se ocultará de tu biblioteca. Su borrado se sincronizará en una fase futura.</string>
+
+    <string name="edit_title_new">Nueva publicación</string>
+    <string name="edit_title_edit">Editar publicación</string>
+    <string name="edit_field_title">Título *</string>
+    <string name="edit_field_original_title">Título original</string>
+    <string name="edit_field_authors">Autores (separados por comas)</string>
+    <string name="edit_field_publisher">Editorial</string>
+    <string name="edit_field_volume">Volumen</string>
+    <string name="edit_field_publication_date">Fecha de publicación</string>
+    <string name="edit_field_year">Año</string>
+    <string name="edit_field_month">Mes</string>
+    <string name="edit_field_day">Día</string>
+    <string name="edit_field_type">Tipo</string>
+    <string name="edit_field_language">Idioma (BCP-47, p. ej. en, es, ja)</string>
+    <string name="edit_field_isbn">ISBN</string>
+    <string name="edit_field_issn">ISSN</string>
+    <string name="edit_field_page_count">Número de páginas</string>
+    <string name="edit_field_description">Descripción</string>
+    <string name="edit_field_notes">Notas</string>
+    <string name="edit_field_cover_url">URL de portada (https)</string>
+    <string name="edit_field_remove_cover">Quitar la portada actual</string>
+    <string name="edit_field_status">Estado de lectura</string>
+    <string name="edit_field_rating">Valoración</string>
+    <string name="edit_field_tags">Etiquetas (separadas por comas)</string>
+    <string name="edit_field_custom_fields_hint">Los campos personalizados se conservan, pero no se pueden editar en esta fase.</string>
+    <string name="edit_save_error">No se ha podido guardar la publicación.</string>
+    <string name="edit_load_error">No se ha podido cargar la publicación.</string>
+
+    <string name="validation_required">Este campo es obligatorio.</string>
+    <string name="validation_too_short">El valor es demasiado corto.</string>
+    <string name="validation_too_long">El valor es demasiado largo.</string>
+    <string name="validation_out_of_range">El valor está fuera de rango.</string>
+    <string name="validation_invalid_format">El formato no es válido.</string>
+    <string name="validation_invalid_checksum">El dígito de control no es válido.</string>
+    <string name="validation_invalid_relation">Los campos son incoherentes.</string>
+    <string name="validation_duplicate_value">El valor está duplicado.</string>
+    <string name="validation_duplicate_id">El identificador está duplicado.</string>
+    <string name="validation_unsupported_version">La versión no es compatible.</string>
 </resources>

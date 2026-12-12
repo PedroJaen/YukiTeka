@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-> **Estado:** Fase 1 en revisión. Existe proyecto Gradle y pruebas JVM, unitarias Android e instrumentadas ejecutadas. No hay persistencia, autenticación ni sincronización.
+> **Estado:** Fase 1 aprobada y Fase 2 en revisión. Existen pruebas JVM, unitarias Android e instrumentadas sobre dominio, contrato JSON y persistencia Room. No hay autenticación ni sincronización.
 
 ## 1. Principios
 
@@ -96,11 +96,45 @@ Pendiente para fases posteriores:
 
 ### Fase 2
 
-- Room: DAOs, consultas, ordenación y filtros.
-- Migraciones.
-- CRUD completo.
-- Búsqueda Unicode.
-- Persistencia tras reinicio.
+Ejecutado realmente el 2026-12-12:
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Normalización de búsqueda | `SearchNormalizerTest` | 7 pruebas, 0 fallos |
+| Texto derivado de búsqueda | `PublicationSearchTextTest` | 3 pruebas, 0 fallos |
+| Casos de uso y validación | `PublicationServiceTest` | 7 pruebas, 0 fallos |
+| Mapper entidad/dominio | `PublicationMapperTest` | 5 pruebas, 0 fallos |
+| SQL de búsqueda, filtros y orden | `PublicationQuerySqlTest` | 6 pruebas, 0 fallos |
+| DAO con base en memoria | `PublicationDaoTest` en AVD | 7 pruebas, 0 fallos |
+| Persistencia tras cerrar y reabrir | `DatabasePersistenceTest` en AVD | 1 prueba, 0 fallos |
+| Esquema v1 exportado | `DatabaseSchemaTest` con `MigrationTestHelper` | 1 prueba, 0 fallos |
+| Lista Compose | `LibraryScreenTest` en AVD | 4 pruebas, 0 fallos |
+| Detalle Compose | `PublicationDetailScreenTest` en AVD | 3 pruebas, 0 fallos |
+| Formulario Compose | `PublicationEditScreenTest` en AVD | 4 pruebas, 0 fallos |
+| Lint | `:app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `:app:android:assembleDebug` | APK generado |
+
+Total: 59 pruebas JVM de `:app:shared`, 13 pruebas unitarias Android y 20 pruebas instrumentadas.
+
+Casos cubiertos:
+
+- Crear, consultar, actualizar y borrar lógicamente publicaciones.
+- Persistencia real tras cerrar y reabrir la base de datos.
+- Búsqueda con mayúsculas, diacríticos latinos y textos en español, japonés y cirílico.
+- Filtros por tipo y estado, y orden por título, actualización, creación, valoración y fecha de publicación.
+- Las publicaciones borradas se ocultan por defecto y se conservan como tombstones.
+- La validación del formulario muestra errores por campo.
+- La lista muestra el estado vacío, el estado sin resultados y el botón para limpiar filtros.
+- El detalle muestra datos bibliográficos y personales, y el borrado exige confirmación.
+- El formulario muestra errores de carga y de guardado, y permite reintentar.
+
+Nota sobre migraciones: solo existe la versión 1 del esquema. `DatabaseSchemaTest` valida que el JSON exportado crea la tabla y los índices esperados; no se presenta como una migración histórica. La primera migración real se añadirá con el primer cambio de esquema.
+
+Pendiente para fases posteriores:
+
+- Pruebas de sincronización con remoto falso (Fase 3).
+- Pruebas de importación y exportación completas (Fase 4).
+- Pruebas E2E de la web (Fase 6).
 
 ### Fase 3
 
@@ -180,7 +214,7 @@ docker compose build
 docker compose up -d
 ```
 
-Estos comandos se han ejecutado en la Fase 1 sobre Windows, con `JAVA_HOME` apuntando a JDK 17. Los resultados están en `docs/SEGUIMIENTO.md` y en `docs/BUILD.md`.
+Estos comandos se han ejecutado en las Fases 1 y 2 sobre Windows, con `JAVA_HOME` apuntando a JDK 17. Los resultados están en `docs/SEGUIMIENTO.md` y en `docs/BUILD.md`.
 
 ## 7. Criterios de aceptación de pruebas
 
@@ -228,9 +262,9 @@ Se ejecutarán contra un remoto falso y cubrirán:
 
 ## 11. Limitaciones actuales
 
-- No existe persistencia local ni CRUD.
-- No existe autenticación ni sincronización.
+- Existe persistencia Room y CRUD local; no existe autenticación ni sincronización.
 - No existe proyecto web.
 - No hay pruebas de sincronización porque el motor no existe.
-- No hay pruebas de migraciones porque Room no se ha incorporado.
+- No hay prueba de migración histórica porque solo existe la versión 1 del esquema.
+- No hay prueba automatizada de paridad de claves entre `values/` y `values-es/`; la revisión es manual.
 - El AVD utilizado es API 37; la aplicación compila contra API 36 y tiene `minSdk 26`.

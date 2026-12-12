@@ -1,6 +1,6 @@
 # Modelo de datos de YukiTeka
 
-> **Estado:** Fase 1 en revisión. El modelo está implementado en `:app:shared` como dominio puro, con validaciones y sin dependencia de Android. No existe persistencia ni CRUD. Este documento es la referencia del dominio y debe mantenerse alineado con `schemas/library.schema.json`.
+> **Estado:** Fase 1 aprobada y Fase 2 en revisión. El modelo está implementado en `:app:shared` como dominio puro, con validaciones y sin dependencia de Android. La persistencia local Room y el CRUD están implementados en el cliente Android; la sincronización todavía no existe. Este documento es la referencia del dominio y debe mantenerse alineado con `schemas/library.schema.json`.
 
 ## 1. Principios
 
@@ -217,7 +217,9 @@ El checksum se calcula sobre la serialización canónica de `publications`, sin 
 9. Un registro con `deletedAt` no debe eliminarse físicamente del documento.
 10. Los textos no se recortan de forma destructiva: se valida el valor con `trim` sin perder el contenido original.
 
-## 12. Implementación en Fase 1
+## 12. Implementación
+
+### 12.1. Dominio y contrato (Fase 1)
 
 El modelo vive en `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/`:
 
@@ -234,7 +236,39 @@ Notas:
 - `java.time.Instant` y `java.time.YearMonth` se usan desde la JVM; no se ha introducido ninguna dependencia de Android.
 - Los DTOs son internos y se mapean al dominio; el dominio no depende de `kotlinx.serialization`.
 - Las validaciones devuelven `List<ValidationIssue>` con campo, código y mensaje; no lanzan excepciones genéricas.
-- La persistencia, los repositorios reales y el CRUD se implementarán en la Fase 2.
+
+### 12.2. Persistencia Room (Fase 2)
+
+La tabla `publications` de la base de datos `yukiteka.db` usa un esquema híbrido:
+
+| Grupo | Columnas | Motivo |
+|---|---|---|
+| Identidad y bibliografía | `id`, `title`, `titleSort`, `originalTitle`, `publisher`, `volume`, `publicationYear`, `publicationMonth`, `publicationDay`, `type`, `language`, `isbn`, `issn`, `pageCount`, `description`, `notes` | Campos consultables, filtrables u ordenables |
+| Colecciones y objetos | `authorsJson`, `tagsJson`, `customFieldsJson`, `coverJson` | Se guardan como JSON dentro de la fila |
+| Búsqueda | `searchText`, `titleSort` | Valores derivados y normalizados; el texto original no se sustituye |
+| Estado personal | `status`, `rating` | Filtros y ordenación |
+| Tiempos | `createdAt`, `createdAtMillis`, `updatedAt`, `updatedAtMillis`, `deletedAt`, `deletedAtMillis` | Texto RFC3339 para el contrato y milisegundos para ordenar |
+| Sincronización | `revision`, `lastModifiedBy`, `conflictOf` | Preparados desde la versión 1; sin uso remoto todavía |
+
+Índices: `updatedAtMillis`, `createdAtMillis`, `titleSort`, `type`, `status` y `deletedAtMillis`.
+
+Reglas de normalización de `searchText` y `titleSort`:
+
+1. Se conserva siempre el valor original.
+2. Se aplica `NFD` y se eliminan marcas combinadas solo en latino, griego y cirílico.
+3. No se eliminan marcas en árabe, hebreo ni escrituras índicas, porque cambian la palabra.
+4. Se recompone con `NFC`, se pasa a minúsculas con `Locale.ROOT`, se colapsan espacios y se recorta.
+5. La búsqueda se divide en tokens distintos; todos deben coincidir.
+6. El `LIKE` escapa `\`, `%` y `_`; los filtros y el orden usan parámetros y enums cerrados, nunca texto del usuario como SQL.
+
+Tiempos y borrado:
+
+- Los timestamps se guardan como texto RFC3339 y como milisegundos derivados.
+- Las actualizaciones usan un timestamp monotónico: si el reloj retrocede, se suma un milisegundo al anterior.
+- El borrado es lógico: `deletedAt` conserva el registro como tombstone. La lista oculta los borrados salvo que se pidan explícitamente.
+- `PublicationService` valida y asigna identidad, revisión y timestamps; el repositorio solo persiste registros ya validados.
+
+Esquema exportado: `mobile/app/android/schemas/com.yukiteka.android.data.local.YukiTekaDatabase/1.json`. Todavía no existe una migración histórica; la primera se añadirá con el primer cambio de esquema.
 
 ## 13. Ejemplo
 

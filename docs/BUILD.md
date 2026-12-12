@@ -1,6 +1,6 @@
 # Compilación y entorno
 
-> **Estado:** Fase 1 en revisión. Existe proyecto Gradle, los módulos `:app:shared` y `:app:android` y una aplicación Compose mínima. No hay persistencia, autenticación ni sincronización. Los comandos de este documento se han ejecutado en Windows; los resultados reales están en `docs/SEGUIMIENTO.md`.
+> **Estado:** Fase 1 aprobada y Fase 2 en revisión. Existe proyecto Gradle, los módulos `:app:shared` y `:app:android`, persistencia Room, CRUD local y pruebas ejecutadas. No hay autenticación ni sincronización. Los comandos de este documento se han ejecutado en Windows; los resultados reales están en `docs/SEGUIMIENTO.md`.
 
 ## 1. Requisitos
 
@@ -34,6 +34,9 @@
 | Activity Compose | 1.13.0 |
 | Lifecycle | 2.10.0 |
 | Core KTX | 1.18.0 |
+| Navigation Compose | 2.9.8 (fijado por `compileSdk 36`; ver D-035) |
+| Room | 2.8.5 |
+| KSP | 2.3.15 |
 | Build Tools | 36.0.0, seleccionada por AGP |
 
 ### 2.1. API 37
@@ -57,6 +60,10 @@ Para mantener el `compileSdk 36` aprobado se fijaron versiones compatibles:
 - Lifecycle **2.10.0** (mínimo `compileSdk 35`).
 - Activity Compose **1.13.0** (mínimo `compileSdk 36`).
 - Core KTX **1.18.0** (mínimo `compileSdk 36`).
+
+En la Fase 2 se comprobó que `navigation-compose 2.10.2` exige `compileSdk 37` y arrastra Lifecycle 2.11. Para mantener el baseline se fijó:
+
+- Navigation Compose **2.9.8** (compatible con `compileSdk 36`). La decisión está registrada como D-035.
 
 La decisión está registrada en ADR-0002 y en `docs/DECISIONS.md` (D-029). Cuando se adopte API 37 se revisarán de nuevo estas versiones.
 
@@ -96,26 +103,36 @@ mobile/
     shared/
       build.gradle.kts
       src/main/kotlin/com/yukiteka/shared/
-        model/          # Dominio puro
+        model/          # Dominio puro y PublicationDraft
         json/           # DTOs, serialización y checksum
         validation/     # Validaciones del dominio
         repository/     # Interfaces de repositorio
+        query/          # Consultas y ordenación
+        search/         # Normalización de búsqueda
+        service/        # Casos de uso y fábrica de publicaciones
         sync/           # Interfaces de sincronización
         auth/           # Interfaces de autenticación
       src/test/kotlin/com/yukiteka/shared/
     android/
       build.gradle.kts
       lint.xml
+      schemas/           # Esquemas Room exportados
       src/main/AndroidManifest.xml
       src/main/kotlin/com/yukiteka/android/
         MainActivity.kt
-        ui/             # Pantalla placeholder y tema
-      src/main/res/     # Inglés, español, tema e iconos
-      src/test/         # Pruebas unitarias de configuración
-      src/androidTest/  # Pruebas de interfaz con Compose
+        YukiTekaApplication.kt
+        AppContainer.kt
+        data/
+          local/         # Entidad, DAO y base de datos Room
+          # Mapper, consultas SQL y repositorio local
+        ui/              # Navegación, tema, lista, detalle y edición
+      src/main/res/      # Inglés, español, tema e iconos
+      src/debug/         # Semilla de demostración y Application de debug
+      src/test/          # Pruebas unitarias de configuración, mapper y SQL
+      src/androidTest/   # Pruebas de Room, esquema e interfaz
 ```
 
-`mobile/app/shared` añade la carpeta `schemas/` de la raíz del repositorio como recurso de test, de modo que la prueba del contrato usa los mismos archivos versionados que los clientes.
+`mobile/app/shared` añade la carpeta `schemas/` de la raíz del repositorio como recurso de test, de modo que la prueba del contrato usa los mismos archivos versionados que los clientes. El plugin de Room copia el esquema exportado a los assets de `androidTest` para `MigrationTestHelper`.
 
 ## 5. Kotlin y AGP 9
 
@@ -134,15 +151,21 @@ mobile/
 | Activity Compose | 1.13.0 | `:app:android` | 1 |
 | Lifecycle Runtime KTX | 2.10.0 | `:app:android` | 1 |
 | Core KTX | 1.18.0 | `:app:android` | 1 |
-| kotlinx.serialization | 1.13.0 | `:app:shared` | 1 |
 | kotlinx.coroutines | 1.11.0 | `:app:shared` | 1 |
 | JUnit | 4.13.2 | Ambos | 1 |
 | JSON Schema Validator (networknt) | 3.0.9 | `:app:shared` (solo test) | 1 |
 | AndroidX Test Ext JUnit | 1.3.0 | `:app:android` (androidTest) | 1 |
 | AndroidX Test Runner | 1.7.0 | `:app:android` (androidTest) | 1 |
 | Espresso Core | 3.7.0 | `:app:android` (androidTest) | 1 |
-| Navigation Compose | 2.10.2 | Pendiente | 2 |
-| Room | 2.8.5 | Pendiente | 2 |
+| Navigation Compose | 2.9.8 | `:app:android` | 2 |
+| Lifecycle ViewModel Compose | 2.10.0 | `:app:android` | 2 |
+| Lifecycle Runtime Compose | 2.10.0 | `:app:android` | 2 |
+| kotlinx.serialization JSON | 1.13.0 | `:app:shared` y `:app:android` | 1 y 2 |
+| kotlinx.coroutines Android | 1.11.0 | `:app:android` | 2 |
+| Room Runtime | 2.8.5 | `:app:android` | 2 |
+| Room Compiler | 2.8.5 | `:app:android` (KSP) | 2 |
+| Room Testing | 2.8.5 | `:app:android` (androidTest) | 2 |
+| KSP | 2.3.15 | Plugin de `:app:android` | 2 |
 
 Las versiones se declaran en `gradle/libs.versions.toml`.
 
@@ -209,6 +232,8 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 | Lifecycle 2.11.1 exige `compileSdk 37` | Resuelto | Fijado Lifecycle 2.10.0 |
 | Icono adaptativo en `mipmap-anydpi` no enlaza | Documentado | Se mantiene `mipmap-anydpi-v26` y se ignora `ObsoleteSdkInt` en `lint.xml` |
 | Lint avisa de `targetSdk 36` y de API 37 disponible | Intencionado | Se actualizará en una fase posterior con pruebas completas |
+| `navigation-compose 2.10.2` exige `compileSdk 37` | Resuelto | Fijado `navigation-compose 2.9.8` (D-035) |
+| El plugin de Room debe copiar el esquema a los assets de test | Resuelto | `schemaDirectory` y tarea `copyRoomSchemasToAndroidTestAssets` |
 
 ## 11. Registro de builds
 
@@ -220,10 +245,18 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 | 2026-12-11 | 1 | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
 | 2026-12-11 | 1 | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
 | 2026-12-11 | 1 | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 2 pruebas en AVD API 37, 0 fallos |
+| 2026-12-12 | 2 | `.\gradlew.bat :app:android:checkDebugAarMetadata` | Correcto tras fijar Navigation 2.9.8 |
+| 2026-12-12 | 2 | `.\gradlew.bat :app:shared:test` | 59 pruebas, 0 fallos |
+| 2026-12-12 | 2 | `.\gradlew.bat :app:android:testDebugUnitTest` | 13 pruebas, 0 fallos |
+| 2026-12-12 | 2 | `.\gradlew.bat :app:android:assembleDebugAndroidTest` | APK de test compilado |
+| 2026-12-12 | 2 | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 20 pruebas en AVD API 37, 0 fallos |
+| 2026-12-12 | 2 | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| 2026-12-12 | 2 | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
 
 ## 12. Decisiones relacionadas
 
 - ADR-0001: estructura del repositorio y módulos.
 - ADR-0002: baseline Android y toolchain.
+- ADR-0008: persistencia local con Room.
 - `docs/TESTING.md`: estrategia y resultados de pruebas.
 - `docs/SECURITY_PRIVACY.md`: secretos y firma.

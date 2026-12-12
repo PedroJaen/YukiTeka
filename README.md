@@ -9,7 +9,7 @@ El proyecto se compone de dos clientes que compartirán la misma biblioteca medi
 
 La aplicación será gratuita para el usuario y podrá monetizarse mediante publicidad discreta, sin interrumpir la navegación ni la lectura.
 
-> **Estado actual:** Fase 0 aprobada; Fase 1 en revisión. Existe estructura Gradle, dominio compartido, contrato JSON con pruebas y una aplicación Android mínima. Todavía no hay persistencia ni sincronización. La Fase 1 está pendiente de la revisión del usuario.
+> **Estado actual:** Fases 0 y 1 aprobadas; Fase 2 en revisión. Existe estructura Gradle, dominio compartido, contrato JSON con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros y ordenación. Todavía no hay sincronización con Google Drive. La Fase 2 está pendiente de la revisión del usuario.
 
 ---
 
@@ -45,8 +45,8 @@ Además de ser una aplicación real, YukiTeka sirve como **demostración prácti
 | Fase | Descripción | Estado |
 |---|---|---|
 | 0 | Análisis, arquitectura y documentación | Aprobada |
-| 1 | Estructura Android, dominio y contrato JSON | En revisión |
-| 2 | Persistencia local Room y CRUD | Planificada |
+| 1 | Estructura Android, dominio y contrato JSON | Aprobada |
+| 2 | Persistencia local Room y CRUD | En revisión |
 | 3 | Autenticación Google y sincronización Drive | Planificada |
 | 4 | Funcionalidades completas Android | Planificada |
 | 5 | Publicación y AdMob | Planificada |
@@ -65,8 +65,9 @@ El detalle está en [`docs/ROADMAP.md`](docs/ROADMAP.md).
 YukiTeka/
 ├── mobile/               # Cliente Android (raíz Gradle)
 │   ├── app/
-│   │   ├── android/      # Aplicación Android (Compose)
-│   │   └── shared/       # Dominio y contrato JSON en Kotlin/JVM
+│   │   ├── android/      # Aplicación Android (Compose y Room)
+│   │   │   └── schemas/  # Esquemas Room exportados
+│   │   └── shared/       # Dominio, consultas y contrato JSON en Kotlin/JVM
 │   ├── gradle/           # Catálogo de versiones y wrapper
 │   ├── build.gradle.kts
 │   ├── settings.gradle.kts
@@ -81,7 +82,7 @@ YukiTeka/
 └── ...
 ```
 
-La web no se crea hasta la Fase 6. `web/` solo contiene documentación en la Fase 1.
+La web no se crea hasta la Fase 6. `web/` solo contiene documentación.
 
 ---
 
@@ -94,8 +95,10 @@ La web no se crea hasta la Fase 6. `web/` solo contiene documentación en la Fas
 - Material Design 3.
 - Coroutines y Flow.
 - Arquitectura por capas.
+- Navigation Compose.
 - Gradle con Kotlin DSL.
-- Room: previsto para la Fase 2.
+- Room 2.8.5 con KSP y esquema exportado (Fase 2).
+- Persistencia local-first; la sincronización con Drive llega en la Fase 3.
 
 ### Web
 
