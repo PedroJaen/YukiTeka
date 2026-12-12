@@ -399,7 +399,9 @@ Avisos de lint intencionados:
 ### Git
 
 - Rama de trabajo: `app/Fase-2-Persistencia-Room`, creada desde `main` (`c98f879`).
-- Los cambios de la fase se preparan en un commit local descriptivo.
+- Commits locales de la fase:
+  - `7c06fc2 docs: require documentation updates with every change`
+  - `fee4a47 feat(android): add Room persistence, local CRUD and Phase 2 docs`
 - No se ha hecho push ni merge a `main`; ambas operaciones requieren autorización explícita e individual.
 
 ### Pendiente
