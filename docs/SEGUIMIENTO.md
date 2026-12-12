@@ -268,7 +268,8 @@ Avisos de lint intencionados:
   - `feat(android): add minimal Compose application with i18n`
   - `docs: record Phase 1 implementation and platform decisions`
   - `refactor: move Android project under mobile/`
-- No se ha publicado nada en `origin` ni se ha fusionado en `main`; requiere autorización explícita.
+- Rama publicada en `origin` el 2026-12-12 (`f3346cf`) tras autorización explícita del usuario, solo para conservar el estado durante la revisión.
+- No se ha fusionado en `main`; el merge requiere autorización explícita e individual.
 
 ### Pendiente
 
