@@ -415,6 +415,100 @@ Avisos de lint intencionados:
 
 ---
 
+## 2026-12-13 — Ampliación 2b: colecciones, volúmenes y formatos físico/digital
+
+**Estado:** Ampliación implementada y verificada en la rama `app/Modelo-Colecciones`. Pendiente de revisión y aprobación antes de iniciar la Fase 3. No hay push ni merge.
+
+### Trabajo realizado
+
+- Se añadió `PublicationKind` (`SINGLE`/`COLLECTION`) y `PublicationUnit` con `UnitType` (`MAIN`/`EXTRA`), `UnitFormat` (`PHYSICAL`/`DIGITAL`), propiedad y estado por unidad.
+- `CollectionProgress` deriva progreso, volúmenes faltantes y resumen de estado sin almacenar datos duplicados.
+- `PublicationFactory` normaliza unidades y deriva el estado de las colecciones; `PublicationValidator` y `LibraryValidator` validan colecciones, unidades y referencias `collectionId`.
+- `PublicationService` incorpora `setCollectionStatus`, `setUnitStatus` y `setUnitOwnership` con validación y guardado.
+- El contrato JSON pasó a `schemaVersion 2`/`minReaderVersion 2`, con DTOs, mapeadores, esquema y ejemplo de 7 publicaciones (colección + especial separado).
+- Room pasó a versión 2 con `MIGRATION_1_2` real y esquema `2.json`.
+- La UI permite elegir tipo, total publicado, editor de unidades, estado masivo y selector de colección para especiales; el detalle muestra progreso, faltantes, unidades, especiales y colección padre.
+- Se documentó la decisión en `ADR-0009` y en `D-036` a `D-042`.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/PublicationKind.kt` | Tipo de publicación |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/PublicationUnit.kt` | Unidades y enums |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/CollectionProgress.kt` | Progreso y resumen derivados |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/Publication.kt`, `PublicationDraft.kt` | Campos de colección |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/service/PublicationFactory.kt`, `PublicationService.kt` | Normalización, estado y operaciones por unidad |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/validation/PublicationValidator.kt`, `LibraryValidator.kt` | Reglas de colecciones |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/json/Dtos.kt`, `DtoMappers.kt`, `LibraryJson.kt` | Contrato JSON v2 |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/search/PublicationSearchText.kt` | Búsqueda por etiquetas de unidades |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/query/PublicationQuery.kt` | Filtro por `collectionId` |
+| `schemas/library.schema.json`, `schemas/examples/library.example.json` | Esquema v2 y ejemplo ampliado |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/local/PublicationEntity.kt`, `YukiTekaDatabase.kt` | Room v2 y migración |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/PublicationMapper.kt`, `PublicationQuerySql.kt` | Serialización de unidades y filtro |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/` | Formulario, detalle, lista, navegación y textos |
+| `mobile/app/android/src/main/res/values/strings.xml`, `values-es/strings.xml` | Recursos de colecciones |
+| `mobile/app/android/src/test/`, `src/androidTest/` | Pruebas de colecciones, mapper, SQL y migración |
+| `docs/adr/ADR-0009-colecciones-y-volumenes.md` | ADR nuevo |
+| `docs/DECISIONS.md`, `docs/DATA_MODEL.md`, `docs/JSON_FORMAT.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/TESTING.md`, `docs/BUILD.md` | Estado real de la ampliación |
+| `README.md`, `docs/SEGUIMIENTO.md` | Estado del proyecto y este registro |
+
+### Comprobaciones ejecutadas
+
+Todos los comandos se ejecutaron desde `mobile/`.
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas de dominio y contrato | `.\gradlew.bat :app:shared:test` | 84 pruebas, 0 fallos |
+| Pruebas unitarias Android | `.\gradlew.bat :app:android:testDebugUnitTest` | 16 pruebas, 0 fallos |
+| Compilación del APK de test | `.\gradlew.bat :app:android:assembleDebugAndroidTest` | Correcto |
+| Pruebas instrumentadas | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 21 pruebas en AVD `Medium_Phone_API_37.0`, 0 fallos |
+| Lint | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
+
+Desglose JVM: `JsonSchemaValidationTest` 7, `LibraryJsonTest` 13, `CollectionProgressTest` 4, `PublicationSearchTextTest` 4, `SearchNormalizerTest` 7, `PublicationServiceTest` 12, `IdentifiersTest` 6, `LibraryValidatorTest` 5, `PublicationValidatorTest` 26.
+
+Desglose Android: `BuildConfigurationTest` 2, `PublicationMapperTest` 7 y `PublicationQuerySqlTest` 7.
+
+Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `PublicationDaoTest` 7, `LibraryScreenTest` 4, `PublicationDetailScreenTest` 3 y `PublicationEditScreenTest` 4.
+
+### Problemas encontrados y resoluciones
+
+| Problema | Resolución |
+|---|---|
+| El test de migración usaba `arrayOf` sin tipo y no compilaba | Se cambió a `arrayOf<Any?>` |
+| Se habían sobrescrito tres pruebas existentes de `PublicationMapperTest` | Se restauraron y se añadieron las pruebas de colecciones |
+| Lint marcaba `ModifierParameter` en el detalle | `modifier` se movió al primer parámetro opcional |
+| Lint marcaba `PluralsCandidate` en dos textos con varias cantidades | Se justificó con `tools:ignore="PluralsCandidate"` |
+| Aviso de compilación por el nombre del parámetro de `Migration.migrate` | Se renombró el parámetro a `db` |
+
+### Limitaciones conocidas
+
+- No existe sincronización con Google Drive ni autenticación.
+- No existe proyecto web; `web/` solo contiene documentación.
+- No hay prueba automatizada de paridad de claves entre inglés y español.
+- La portada se edita como URL y se persiste, pero no se renderiza como imagen.
+- Los campos personalizados se conservan y se muestran en el detalle, pero no se editan desde el formulario.
+- La búsqueda no aplica tokenización lingüística avanzada.
+- El AVD utilizado es API 37; la aplicación compila contra API 36 con `minSdk 26`.
+- La compartición de `appDataFolder` entre Android y web sigue sin validar.
+- La ampliación está pendiente de aprobación y no se ha fusionado en `main`.
+
+### Git
+
+- Rama de trabajo: `app/Modelo-Colecciones`, creada desde la punta local de `app/Fase-2-Persistencia-Room` (`0ae3f6e`).
+- Commit local de código: `6c2aa38 feat(android): add collections, volumes and physical/digital formats`.
+- La documentación de esta ampliación se registra en un commit posterior de la misma rama.
+- No hay `push` ni merge. Ambas operaciones requieren autorización explícita e individual.
+
+### Pendiente
+
+- Revisión y aprobación explícita de la ampliación por parte del usuario.
+- No iniciar la Fase 3 hasta la aprobación.
+- Merge a `main` solo con autorización individual.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown

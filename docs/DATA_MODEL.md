@@ -1,6 +1,6 @@
 # Modelo de datos de YukiTeka
 
-> **Estado:** Fase 1 aprobada y Fase 2 en revisión. El modelo está implementado en `:app:shared` como dominio puro, con validaciones y sin dependencia de Android. La persistencia local Room y el CRUD están implementados en el cliente Android; la sincronización todavía no existe. Este documento es la referencia del dominio y debe mantenerse alineado con `schemas/library.schema.json`.
+> **Estado:** Fase 1 aprobada y Fase 2 en revisión. El modelo está implementado en `:app:shared` como dominio puro, con validaciones y sin dependencia de Android. La persistencia local Room y el CRUD están implementados en el cliente Android; la sincronización todavía no existe. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación, y elevó el contrato a la versión 2. Este documento es la referencia del dominio y debe mantenerse alineado con `schemas/library.schema.json`.
 
 ## 1. Principios
 
@@ -44,6 +44,10 @@
 | `lastModifiedBy` | string | No | Identificador del dispositivo o cliente que modificó | Máx. 128 caracteres; no contiene datos personales |
 | `deletedAt` | string \| null | No | Marca de borrado lógico | Fecha UTC o `null` |
 | `conflictOf` | string (UUID) \| null | No | Publicación original de la que esta es copia de conflicto | UUID existente o `null` |
+| `kind` | enum `PublicationKind` | Sí | Publicación suelta o colección | `SINGLE`, `COLLECTION` |
+| `totalPublished` | integer \| null | No | Total de volúmenes publicados de una colección | ≥ 1; solo en `COLLECTION`; puede crecer |
+| `units` | array<`PublicationUnit`> | No | Volúmenes y extras que el usuario tiene o le faltan | Solo en `COLLECTION`; etiquetas únicas |
+| `collectionId` | string (UUID) \| null | No | Colección a la que pertenece un especial separado | UUID de una `COLLECTION` existente; solo en `SINGLE` |
 
 ### 2.1. Notas sobre los campos
 
@@ -55,6 +59,31 @@
 - `rating` es estrictamente personal. Ninguna integración externa puede escribirlo.
 - `customFields` no sustituye a los campos principales; se usa para información adicional del usuario.
 - Los campos desconocidos por una versión del cliente deben conservarse al reescribir el documento, aunque no se muestren en la interfaz.
+
+### 2.2. Colecciones y unidades
+
+Una publicación `COLLECTION` representa una revista o colección completa. Sus volúmenes y extras se describen con `PublicationUnit`:
+
+| Campo | Tipo | Obligatorio | Descripción | Validación |
+|---|---|---|---|---|
+| `label` | string | Sí | Número o nombre del volumen | 1–64 caracteres tras `trim`; no vacío; único dentro de la colección |
+| `type` | enum `UnitType` | No | Volumen principal o extra | `MAIN`, `EXTRA`; por defecto `MAIN` |
+| `owned` | boolean | No | El usuario tiene la unidad | Por defecto `true` |
+| `formats` | array<`UnitFormat`> | No | Formatos poseídos | `PHYSICAL`, `DIGITAL`; sin duplicados; vacío si `owned = false` |
+| `status` | enum `ReadingStatus` | No | Estado de lectura de la unidad | Por defecto `UNREAD` |
+
+Reglas:
+
+- Un registro `SINGLE` no puede declarar `totalPublished` ni `units`.
+- Una `COLLECTION` no puede declarar `collectionId`.
+- Los `EXTRA` no cuentan para `totalPublished`; los `MAIN` numéricos sí.
+- Si hay `totalPublished`, la etiqueta de un `MAIN` debe ser un entero positivo que no supere el total.
+- Una unidad poseída debe declarar al menos un formato. Una unidad no poseída no declara formatos.
+- El formato es por unidad: una colección puede tener un volumen físico y otro digital.
+- Los volúmenes faltantes no se almacenan. Se derivan comparando los `MAIN` numéricos con `totalPublished`.
+- El estado de la colección se deriva de las unidades y no se edita libremente. La prioridad está en la sección 4.6.
+- Un especial puede ser una fila `EXTRA` dentro de la colección o una publicación `SINGLE` separada con `collectionId`. El usuario elige; no se duplica automáticamente.
+- Cada idioma, edición o formato que deba mostrarse como tarjeta independiente es un registro propio. No se agrupa por obra.
 
 ## 3. Fechas
 
@@ -113,6 +142,41 @@ Los valores se almacenan en inglés y en mayúsculas. La traducción se realiza 
 
 No se añaden estados adicionales sin una decisión registrada.
 
+### 4.3. `PublicationKind`
+
+| Valor | Significado |
+|---|---|
+| `SINGLE` | Publicación suelta, incluido un especial separado |
+| `COLLECTION` | Revista o colección con volúmenes y extras |
+
+### 4.4. `UnitType`
+
+| Valor | Significado |
+|---|---|
+| `MAIN` | Volumen numerado que cuenta para el total publicado |
+| `EXTRA` | Especial, guía o número doble que no cuenta para el total |
+
+### 4.5. `UnitFormat`
+
+| Valor | Significado |
+|---|---|
+| `PHYSICAL` | El usuario posee la unidad en papel |
+| `DIGITAL` | El usuario posee la unidad en formato digital |
+
+Una unidad puede tener ambos formatos a la vez.
+
+### 4.6. Resumen de estado de una colección
+
+El estado de una colección se calcula siempre a partir de sus unidades con esta prioridad cerrada:
+
+1. Sin unidades: `UNREAD`.
+2. Todas las unidades tienen el mismo estado: ese estado.
+3. Alguna unidad está `READING`: `READING`.
+4. Alguna unidad está `READ`, aunque no sea la única: `READING`.
+5. Mezcla de `UNREAD` y `ABANDONED`: `UNREAD`.
+
+La interfaz permite aplicar un estado a todas las unidades a la vez y cambiar el estado de una unidad concreta. La validación exige que el `status` almacenado coincida con este resumen.
+
 ## 5. Portada (`Cover`)
 
 Objeto opcional:
@@ -157,6 +221,7 @@ Reglas:
 | `status`, `rating`, `notes`, `tags`, `customFields` | Personal | Sí | **Nunca** |
 | `cover` | Bibliográfico o personal | Sí | Sí, como sugerencia |
 | `language` | Bibliográfico | Sí | Sí |
+| `kind`, `totalPublished`, `units`, `collectionId` | Personal | Sí | **Nunca** |
 
 Una API externa solo puede proponer datos. El usuario decide qué se guarda y puede corregir cualquier campo.
 
@@ -179,8 +244,8 @@ El archivo completo tiene esta estructura:
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
 | `format` | string | Sí | Constante `yukiteka-library` |
-| `schemaVersion` | integer | Sí | Versión del esquema; en esta versión, `1` |
-| `minReaderVersion` | integer | Sí | Versión mínima de lector necesaria; en esta versión, `1` |
+| `schemaVersion` | integer | Sí | Versión del esquema; en esta versión, `2` |
+| `minReaderVersion` | integer | Sí | Versión mínima de lector necesaria; en esta versión, `2` |
 | `libraryId` | string (UUID) | Sí | Identificador estable de la biblioteca |
 | `generator` | `Generator` | No | Aplicación y versión que escribieron el archivo |
 | `createdAt` | string (date-time UTC) | Sí | Creación del documento |
@@ -216,6 +281,12 @@ El checksum se calcula sobre la serialización canónica de `publications`, sin 
 8. `publicationDate` respeta las reglas de precisión parcial.
 9. Un registro con `deletedAt` no debe eliminarse físicamente del documento.
 10. Los textos no se recortan de forma destructiva: se valida el valor con `trim` sin perder el contenido original.
+11. `kind` es obligatorio y solo admite `SINGLE` o `COLLECTION`.
+12. Un `SINGLE` no declarar `totalPublished` ni `units`; una `COLLECTION` no declara `collectionId`.
+13. Las etiquetas de `units` son únicas dentro de cada colección y no se repiten tras `trim`.
+14. Si existe `totalPublished`, cada `MAIN` numérico es un entero positivo que no lo supera; los `EXTRA` no cuentan.
+15. Un `collectionId` debe apuntar a una publicación `COLLECTION` existente y distinta del propio `id`.
+16. El `status` de una `COLLECTION` debe coincidir con el resumen derivado de sus unidades.
 
 ## 12. Implementación
 
@@ -226,6 +297,8 @@ El modelo vive en `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/`:
 | Elemento | Archivo |
 |---|---|
 | Entidad y enumeraciones | `model/Publication.kt`, `model/PublicationType.kt`, `model/ReadingStatus.kt`, `model/Cover.kt`, `model/CoverKind.kt`, `model/PartialDate.kt` |
+| Colecciones | `model/PublicationKind.kt`, `model/PublicationUnit.kt`, `model/CollectionProgress.kt` |
+| Construcción y estado | `service/PublicationFactory.kt` |
 | Documento de biblioteca | `model/LibraryDocument.kt`, `model/Generator.kt` |
 | Validaciones | `validation/PublicationValidator.kt`, `validation/LibraryValidator.kt`, `validation/Identifiers.kt` |
 | DTOs y serialización | `json/Dtos.kt`, `json/DtoMappers.kt`, `json/LibraryJson.kt` |
@@ -244,13 +317,14 @@ La tabla `publications` de la base de datos `yukiteka.db` usa un esquema híbrid
 | Grupo | Columnas | Motivo |
 |---|---|---|
 | Identidad y bibliografía | `id`, `title`, `titleSort`, `originalTitle`, `publisher`, `volume`, `publicationYear`, `publicationMonth`, `publicationDay`, `type`, `language`, `isbn`, `issn`, `pageCount`, `description`, `notes` | Campos consultables, filtrables u ordenables |
-| Colecciones y objetos | `authorsJson`, `tagsJson`, `customFieldsJson`, `coverJson` | Se guardan como JSON dentro de la fila |
+| Colecciones y objetos | `authorsJson`, `tagsJson`, `customFieldsJson`, `coverJson`, `unitsJson` | Se guardan como JSON dentro de la fila |
 | Búsqueda | `searchText`, `titleSort` | Valores derivados y normalizados; el texto original no se sustituye |
 | Estado personal | `status`, `rating` | Filtros y ordenación |
+| Colecciones | `kind`, `totalPublished`, `collectionId` | Clasificación, total publicado y referencia del especial separado |
 | Tiempos | `createdAt`, `createdAtMillis`, `updatedAt`, `updatedAtMillis`, `deletedAt`, `deletedAtMillis` | Texto RFC3339 para el contrato y milisegundos para ordenar |
 | Sincronización | `revision`, `lastModifiedBy`, `conflictOf` | Preparados desde la versión 1; sin uso remoto todavía |
 
-Índices: `updatedAtMillis`, `createdAtMillis`, `titleSort`, `type`, `status` y `deletedAtMillis`.
+Índices: `updatedAtMillis`, `createdAtMillis`, `titleSort`, `type`, `status`, `deletedAtMillis`, `kind` y `collectionId`.
 
 Reglas de normalización de `searchText` y `titleSort`:
 
@@ -268,7 +342,12 @@ Tiempos y borrado:
 - El borrado es lógico: `deletedAt` conserva el registro como tombstone. La lista oculta los borrados salvo que se pidan explícitamente.
 - `PublicationService` valida y asigna identidad, revisión y timestamps; el repositorio solo persiste registros ya validados.
 
-Esquema exportado: `mobile/app/android/schemas/com.yukiteka.android.data.local.YukiTekaDatabase/1.json`. Todavía no existe una migración histórica; la primera se añadirá con el primer cambio de esquema.
+Esquemas exportados:
+
+- `mobile/app/android/schemas/com.yukiteka.android.data.local.YukiTekaDatabase/1.json`
+- `mobile/app/android/schemas/com.yukiteka.android.data.local.YukiTekaDatabase/2.json`
+
+La base de datos está en versión 2. `MIGRATION_1_2` añade las columnas `kind` (`TEXT NOT NULL DEFAULT 'SINGLE'`), `totalPublished` (`INTEGER`), `unitsJson` (`TEXT NOT NULL DEFAULT '[]'`) y `collectionId` (`TEXT`), y crea los índices `kind` y `collectionId`. Las filas existentes quedan como publicaciones sueltas sin unidades. La migración se verifica con `MigrationTestHelper` en `DatabaseSchemaTest`.
 
 ## 13. Ejemplo
 
@@ -285,5 +364,6 @@ El contrato formal está en:
 - Cualquier campo nuevo debe ser opcional y tener un valor por defecto claro.
 - Si un cambio es incompatible, se incrementa `schemaVersion` y `minReaderVersion`.
 - Un cliente que no soporta la versión del documento no debe reescribirlo.
-- Los campos desconocidos de una versión compatible futura se conservarán al reescribir; en la versión 1 el esquema es estricto y el decodificador rechaza propiedades desconocidas.
+- Los campos desconocidos de una versión compatible futura se conservarán al reescribir; en la versión 2 el esquema es estricto y el decodificador rechaza propiedades desconocidas.
+- La versión 2 añadió `kind`, `totalPublished`, `units` y `collectionId`, con migración Room `1 → 2` y sin cambios destructivos en los registros existentes.
 - Los cambios se registran en `docs/DECISIONS.md` y, si son arquitectónicos, en un ADR.

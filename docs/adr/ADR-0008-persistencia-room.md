@@ -4,6 +4,8 @@
 - **Fecha:** 2026-12-12
 - **Fase:** 2
 
+> **Actualización (2026-12-13):** ADR-0009 eleva la base de datos a la versión 2 con migración `1 → 2` y añade `kind`, `totalPublished`, `unitsJson` y `collectionId`. Las decisiones de este ADR sobre el esquema híbrido, la búsqueda y los timestamps siguen vigentes.
+
 ## Contexto
 
 La Fase 2 necesita una biblioteca local funcional sin sincronización. El dominio ya define `Publication`, `PublicationDraft`, consultas y validaciones. Había que decidir cómo representar en SQLite campos escalares, colecciones, búsqueda Unicode, timestamps y metadatos de sincronización futura, manteniendo el modelo de dominio independiente de Android.

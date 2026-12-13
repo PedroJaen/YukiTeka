@@ -1,6 +1,6 @@
 # Compilación y entorno
 
-> **Estado:** Fase 1 aprobada y Fase 2 en revisión. Existe proyecto Gradle, los módulos `:app:shared` y `:app:android`, persistencia Room, CRUD local y pruebas ejecutadas. No hay autenticación ni sincronización. Los comandos de este documento se han ejecutado en Windows; los resultados reales están en `docs/SEGUIMIENTO.md`.
+> **Estado:** Fase 1 aprobada y Fase 2 en revisión. Existe proyecto Gradle, los módulos `:app:shared` y `:app:android`, persistencia Room en versión 2 con migración `1 → 2`, CRUD local y pruebas ejecutadas. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. No hay autenticación ni sincronización. Los comandos de este documento se han ejecutado en Windows; los resultados reales están en `docs/SEGUIMIENTO.md`.
 
 ## 1. Requisitos
 
@@ -116,7 +116,7 @@ mobile/
     android/
       build.gradle.kts
       lint.xml
-      schemas/           # Esquemas Room exportados
+      schemas/           # Esquemas Room exportados (1.json, 2.json)
       src/main/AndroidManifest.xml
       src/main/kotlin/com/yukiteka/android/
         MainActivity.kt
@@ -252,11 +252,17 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 | 2026-12-12 | 2 | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 20 pruebas en AVD API 37, 0 fallos |
 | 2026-12-12 | 2 | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
 | 2026-12-12 | 2 | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
+| 2026-12-13 | 2b | `.\gradlew.bat :app:shared:test` | 84 pruebas, 0 fallos |
+| 2026-12-13 | 2b | `.\gradlew.bat :app:android:testDebugUnitTest` | 16 pruebas, 0 fallos |
+| 2026-12-13 | 2b | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 21 pruebas en AVD API 37, 0 fallos |
+| 2026-12-13 | 2b | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| 2026-12-13 | 2b | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
 
 ## 12. Decisiones relacionadas
 
 - ADR-0001: estructura del repositorio y módulos.
 - ADR-0002: baseline Android y toolchain.
 - ADR-0008: persistencia local con Room.
+- ADR-0009: colecciones, volúmenes y formatos físico/digital.
 - `docs/TESTING.md`: estrategia y resultados de pruebas.
 - `docs/SECURITY_PRIVACY.md`: secretos y firma.

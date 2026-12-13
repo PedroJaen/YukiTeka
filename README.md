@@ -9,7 +9,7 @@ El proyecto se compone de dos clientes que compartirán la misma biblioteca medi
 
 La aplicación será gratuita para el usuario y podrá monetizarse mediante publicidad discreta, sin interrumpir la navegación ni la lectura.
 
-> **Estado actual:** Fases 0 y 1 aprobadas; Fase 2 en revisión. Existe estructura Gradle, dominio compartido, contrato JSON con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros y ordenación. Todavía no hay sincronización con Google Drive. La Fase 2 está pendiente de la revisión del usuario.
+> **Estado actual:** Fases 0 y 1 aprobadas; Fase 2 en revisión. Existe estructura Gradle, dominio compartido, contrato JSON con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros y ordenación. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. Todavía no hay sincronización con Google Drive. La Fase 2 está pendiente de la revisión del usuario.
 
 ---
 
@@ -29,6 +29,7 @@ Además de ser una aplicación real, YukiTeka sirve como **demostración prácti
 ## Objetivos
 
 - Gestionar publicaciones de distintos tipos con un modelo común y flexible.
+- Gestionar colecciones y revistas con volúmenes, faltantes y formatos físico/digital por volumen.
 - Permitir crear, consultar, modificar, eliminar, buscar, filtrar y ordenar publicaciones.
 - Registrar el estado de lectura y la valoración personal.
 - Mantener la biblioteca disponible sin conexión en cada dispositivo.
@@ -47,6 +48,7 @@ Además de ser una aplicación real, YukiTeka sirve como **demostración prácti
 | 0 | Análisis, arquitectura y documentación | Aprobada |
 | 1 | Estructura Android, dominio y contrato JSON | Aprobada |
 | 2 | Persistencia local Room y CRUD | En revisión |
+| 2b | Colecciones, volúmenes y formatos físico/digital | En revisión |
 | 3 | Autenticación Google y sincronización Drive | Planificada |
 | 4 | Funcionalidades completas Android | Planificada |
 | 5 | Publicación y AdMob | Planificada |
@@ -97,7 +99,8 @@ La web no se crea hasta la Fase 6. `web/` solo contiene documentación.
 - Arquitectura por capas.
 - Navigation Compose.
 - Gradle con Kotlin DSL.
-- Room 2.8.5 con KSP y esquema exportado (Fase 2).
+- Room 2.8.5 con KSP y esquema exportado (Fase 2), versión 2 con migración `1 → 2` en la ampliación de colecciones.
+- Colecciones con volúmenes, formatos físico/digital y estado derivado (rama `app/Modelo-Colecciones`).
 - Persistencia local-first; la sincronización con Drive llega en la Fase 3.
 
 ### Web
