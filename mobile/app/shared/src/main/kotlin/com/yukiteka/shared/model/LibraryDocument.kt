@@ -14,7 +14,7 @@ data class LibraryDocument(
 ) {
     companion object {
         const val FORMAT = "yukiteka-library"
-        const val CURRENT_SCHEMA_VERSION = 1
-        const val CURRENT_MIN_READER_VERSION = 1
+        const val CURRENT_SCHEMA_VERSION = 2
+        const val CURRENT_MIN_READER_VERSION = 2
     }
 }

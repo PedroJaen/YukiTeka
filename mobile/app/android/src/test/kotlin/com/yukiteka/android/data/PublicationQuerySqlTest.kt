@@ -66,6 +66,23 @@ class PublicationQuerySqlTest {
     }
 
     @Test
+    fun collectionFilterIsBoundAsAnArgument() {
+        val query = PublicationQuerySql.build(
+            PublicationQuery(collectionId = "f6a7b8c9-d0e1-4f2a-8b3c-4d5e6f708192"),
+        )
+
+        assertEquals(
+            "SELECT * FROM publications WHERE deletedAt IS NULL AND collectionId = ? " +
+                "ORDER BY updatedAtMillis DESC, id ASC",
+            query.sql,
+        )
+        assertEquals(
+            listOf("f6a7b8c9-d0e1-4f2a-8b3c-4d5e6f708192"),
+            query.boundArguments(),
+        )
+    }
+
+    @Test
     fun everySortOrderIsMapped() {
         assertEquals(
             "SELECT * FROM publications WHERE deletedAt IS NULL ORDER BY titleSort ASC, id ASC",

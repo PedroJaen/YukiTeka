@@ -8,8 +8,12 @@ import com.yukiteka.shared.model.GeneratorApp
 import com.yukiteka.shared.model.LibraryDocument
 import com.yukiteka.shared.model.PartialDate
 import com.yukiteka.shared.model.Publication
+import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
+import com.yukiteka.shared.model.PublicationUnit
 import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.model.UnitFormat
+import com.yukiteka.shared.model.UnitType
 import java.time.Instant
 
 internal fun LibraryDto.toDomain(): LibraryDocument {
@@ -64,6 +68,18 @@ internal fun PublicationDto.toDomain(): Publication = Publication(
     lastModifiedBy = lastModifiedBy,
     deletedAt = deletedAt?.let(Instant::parse),
     conflictOf = conflictOf,
+    kind = PublicationKind.valueOf(kind),
+    totalPublished = totalPublished,
+    units = units.orEmpty().map(PublicationUnitDto::toDomain),
+    collectionId = collectionId,
+)
+
+internal fun PublicationUnitDto.toDomain(): PublicationUnit = PublicationUnit(
+    label = label,
+    type = UnitType.valueOf(type),
+    owned = owned,
+    formats = formats.map(UnitFormat::valueOf).toSet(),
+    status = ReadingStatus.valueOf(status),
 )
 
 internal fun PartialDateDto.toDomain(): PartialDate = PartialDate(
@@ -126,6 +142,20 @@ internal fun Publication.toDto(): PublicationDto = PublicationDto(
     lastModifiedBy = lastModifiedBy,
     deletedAt = deletedAt?.toString(),
     conflictOf = conflictOf,
+    kind = kind.name,
+    totalPublished = totalPublished,
+    units = units.ifEmpty { null }?.map(PublicationUnit::toDto),
+    collectionId = collectionId,
+)
+
+internal fun PublicationUnit.toDto(): PublicationUnitDto = PublicationUnitDto(
+    label = label,
+    type = type.name,
+    owned = owned,
+    // Enum order is stable, which keeps the checksum independent of insertion
+    // order when a unit is owned in more than one format.
+    formats = formats.sortedBy { it.ordinal }.map { it.name },
+    status = status.name,
 )
 
 internal fun PartialDate.toDto(): PartialDateDto = PartialDateDto(

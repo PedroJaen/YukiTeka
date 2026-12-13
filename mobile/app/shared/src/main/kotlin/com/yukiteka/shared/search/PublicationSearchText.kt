@@ -2,13 +2,15 @@ package com.yukiteka.shared.search
 
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationDraft
+import com.yukiteka.shared.model.PublicationUnit
 
 /**
  * Builds the normalized text used by the local search column.
  *
  * The searchable content covers the bibliographic fields that a user is likely
- * to type, plus personal tags and custom fields. Long personal notes are kept
- * out of the index to keep it small and focused.
+ * to type, plus personal tags, custom fields and the labels of collection
+ * units. Long personal notes are kept out of the index to keep it small and
+ * focused.
  */
 object PublicationSearchText {
     fun from(publication: Publication): String = build(
@@ -22,6 +24,7 @@ object PublicationSearchText {
         tags = publication.tags,
         customFields = publication.customFields,
         description = publication.description,
+        units = publication.units,
     )
 
     fun from(draft: PublicationDraft): String = build(
@@ -35,6 +38,7 @@ object PublicationSearchText {
         tags = draft.tags,
         customFields = draft.customFields,
         description = draft.description,
+        units = draft.units,
     )
 
     private fun build(
@@ -48,6 +52,7 @@ object PublicationSearchText {
         tags: List<String>,
         customFields: Map<String, String>,
         description: String?,
+        units: List<PublicationUnit>,
     ): String {
         val parts = buildList {
             add(title)
@@ -63,6 +68,7 @@ object PublicationSearchText {
                 add(value)
             }
             description?.let(::add)
+            units.forEach { add(it.label) }
         }
         return SearchNormalizer.normalize(parts.filter { it.isNotBlank() }.joinToString(" "))
     }

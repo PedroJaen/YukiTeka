@@ -1,5 +1,6 @@
 package com.yukiteka.android.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Index
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -20,6 +21,8 @@ import androidx.room.PrimaryKey
         Index("titleSort"),
         Index("type"),
         Index("status"),
+        Index("kind"),
+        Index("collectionId"),
         Index("deletedAtMillis"),
     ],
 )
@@ -56,4 +59,8 @@ data class PublicationEntity(
     val deletedAt: String?,
     val deletedAtMillis: Long?,
     val conflictOf: String?,
+    @ColumnInfo(defaultValue = "'SINGLE'") val kind: String,
+    val totalPublished: Int?,
+    @ColumnInfo(defaultValue = "'[]'") val unitsJson: String,
+    val collectionId: String?,
 )

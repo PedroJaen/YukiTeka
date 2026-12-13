@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:yukiteka:library:1",
+  "$id": "urn:yukiteka:library:2",
   "title": "YukiTeka Library",
-  "description": "Documento de biblioteca de YukiTeka, versión 1. Compartido por los clientes Android y web a través de Google Drive appDataFolder.",
+  "description": "Documento de biblioteca de YukiTeka, versión 2. Añade colecciones, volúmenes y formatos físico/digital. Compartido por los clientes Android y web a través de Google Drive appDataFolder.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,11 +20,11 @@
     },
     "schemaVersion": {
       "type": "integer",
-      "const": 1
+      "const": 2
     },
     "minReaderVersion": {
       "type": "integer",
-      "const": 1
+      "const": 2
     },
     "libraryId": {
       "$ref": "#/$defs/uuid"
@@ -205,6 +205,7 @@
         "authors",
         "type",
         "status",
+        "kind",
         "createdAt",
         "updatedAt",
         "revision"
@@ -353,6 +354,116 @@
             {
               "type": "null"
             }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "SINGLE",
+            "COLLECTION"
+          ]
+        },
+        "totalPublished": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/publicationUnit"
+          }
+        },
+        "collectionId": {
+          "$ref": "#/$defs/uuid"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "SINGLE"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "totalPublished"
+                  ]
+                },
+                {
+                  "required": [
+                    "units"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "COLLECTION"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "collectionId"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "publicationUnit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "\\S"
+        },
+        "type": {
+          "enum": [
+            "MAIN",
+            "EXTRA"
+          ]
+        },
+        "owned": {
+          "type": "boolean"
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "PHYSICAL",
+              "DIGITAL"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "status": {
+          "enum": [
+            "UNREAD",
+            "READING",
+            "READ",
+            "ABANDONED"
           ]
         }
       }

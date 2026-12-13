@@ -15,9 +15,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -36,8 +39,11 @@ import com.yukiteka.R
 import com.yukiteka.android.ui.forField
 import com.yukiteka.android.ui.labelResource
 import com.yukiteka.android.ui.validationMessage
+import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
 import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.model.UnitFormat
+import com.yukiteka.shared.model.UnitType
 import com.yukiteka.shared.validation.ValidationIssue
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -188,6 +194,34 @@ fun PublicationEditScreen(
                         }
                     }
 
+                    SectionTitle(stringResource(R.string.edit_field_kind))
+                    ChipRow {
+                        PublicationKind.entries.forEach { kind ->
+                            FilterChip(
+                                selected = form.kind == kind,
+                                onClick = { onFormChange(form.withKind(kind)) },
+                                enabled = enabled,
+                                label = { Text(stringResource(kind.labelResource)) },
+                            )
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.edit_kind_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    if (form.kind == PublicationKind.COLLECTION) {
+                        FormTextField(
+                            value = form.totalPublished,
+                            onValueChange = { onFormChange(form.copy(totalPublished = it)) },
+                            label = stringResource(R.string.edit_field_total_published),
+                            issues = state.issues.forField("totalPublished"),
+                            enabled = enabled,
+                            keyboardType = KeyboardType.Number,
+                        )
+                    }
+
                     FormTextField(
                         value = form.publisher,
                         onValueChange = { onFormChange(form.copy(publisher = it)) },
@@ -263,15 +297,117 @@ fun PublicationEditScreen(
                         )
                     }
 
-                    SectionTitle(stringResource(R.string.edit_field_status))
-                    ChipRow {
-                        ReadingStatus.entries.forEach { status ->
-                            FilterChip(
-                                selected = form.status == status,
-                                onClick = { onFormChange(form.copy(status = status)) },
+                    if (form.kind == PublicationKind.COLLECTION) {
+                        SectionTitle(stringResource(R.string.edit_collection_status))
+                        Text(
+                            text = stringResource(R.string.edit_collection_status_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        ChipRow {
+                            ReadingStatus.entries.forEach { status ->
+                                FilterChip(
+                                    selected = form.units.isNotEmpty() &&
+                                        form.units.all { it.status == status },
+                                    onClick = {
+                                        onFormChange(
+                                            form.copy(
+                                                status = status,
+                                                units = form.units.map { it.copy(status = status) },
+                                            ),
+                                        )
+                                    },
+                                    enabled = enabled,
+                                    label = { Text(stringResource(status.labelResource)) },
+                                )
+                            }
+                        }
+
+                        SectionTitle(stringResource(R.string.edit_units))
+                        Text(
+                            text = stringResource(R.string.edit_units_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        form.units.forEachIndexed { index, unit ->
+                            UnitEditor(
+                                index = index,
+                                unit = unit,
+                                issues = state.issues,
                                 enabled = enabled,
-                                label = { Text(stringResource(status.labelResource)) },
+                                onChange = { changed ->
+                                    onFormChange(
+                                        form.copy(
+                                            units = form.units.toMutableList().apply {
+                                                this[index] = changed
+                                            },
+                                        ),
+                                    )
+                                },
+                                onRemove = {
+                                    onFormChange(
+                                        form.copy(
+                                            units = form.units.filterIndexed { at, _ -> at != index },
+                                        ),
+                                    )
+                                },
                             )
+                        }
+                        TextButton(
+                            onClick = {
+                                onFormChange(
+                                    form.copy(
+                                        units = form.units + UnitForm(label = nextMainLabel(form.units)),
+                                    ),
+                                )
+                            },
+                            enabled = enabled,
+                        ) {
+                            Text(stringResource(R.string.edit_add_unit))
+                        }
+                    } else {
+                        SectionTitle(stringResource(R.string.edit_field_status))
+                        ChipRow {
+                            ReadingStatus.entries.forEach { status ->
+                                FilterChip(
+                                    selected = form.status == status,
+                                    onClick = { onFormChange(form.copy(status = status)) },
+                                    enabled = enabled,
+                                    label = { Text(stringResource(status.labelResource)) },
+                                )
+                            }
+                        }
+
+                        if (state.collections.isNotEmpty()) {
+                            SectionTitle(stringResource(R.string.edit_collection_parent))
+                            Text(
+                                text = stringResource(R.string.edit_collection_parent_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            ChipRow {
+                                FilterChip(
+                                    selected = form.collectionId == null,
+                                    onClick = { onFormChange(form.copy(collectionId = null)) },
+                                    enabled = enabled,
+                                    label = { Text(stringResource(R.string.edit_collection_none)) },
+                                )
+                                state.collections.forEach { collection ->
+                                    FilterChip(
+                                        selected = form.collectionId == collection.id,
+                                        onClick = {
+                                            onFormChange(form.copy(collectionId = collection.id))
+                                        },
+                                        enabled = enabled,
+                                        label = {
+                                            Text(
+                                                text = collection.title,
+                                                maxLines = 1,
+                                            )
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -400,4 +536,133 @@ private fun ChipRow(content: @Composable () -> Unit) {
     ) {
         content()
     }
+}
+
+@Composable
+private fun UnitEditor(
+    index: Int,
+    unit: UnitForm,
+    issues: List<ValidationIssue>,
+    enabled: Boolean,
+    onChange: (UnitForm) -> Unit,
+    onRemove: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.edit_unit_number, index + 1),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                TextButton(onClick = onRemove, enabled = enabled) {
+                    Text(stringResource(R.string.action_remove))
+                }
+            }
+            FormTextField(
+                value = unit.label,
+                onValueChange = { onChange(unit.copy(label = it)) },
+                label = stringResource(R.string.edit_unit_label),
+                issues = issues.forField("units[$index].label"),
+                enabled = enabled,
+            )
+            ChipRow {
+                UnitType.entries.forEach { type ->
+                    FilterChip(
+                        selected = unit.type == type,
+                        onClick = { onChange(unit.copy(type = type)) },
+                        enabled = enabled,
+                        label = { Text(stringResource(type.labelResource)) },
+                    )
+                }
+                FilterChip(
+                    selected = unit.owned,
+                    onClick = {
+                        onChange(
+                            unit.copy(
+                                owned = !unit.owned,
+                                formats = if (unit.owned) emptySet() else setOf(UnitFormat.PHYSICAL),
+                            ),
+                        )
+                    },
+                    enabled = enabled,
+                    label = {
+                        Text(
+                            stringResource(
+                                if (unit.owned) R.string.edit_unit_owned else R.string.edit_unit_missing,
+                            ),
+                        )
+                    },
+                )
+            }
+            if (unit.owned) {
+                ChipRow {
+                    UnitFormat.entries.forEach { format ->
+                        FilterChip(
+                            selected = format in unit.formats,
+                            onClick = {
+                                onChange(
+                                    unit.copy(
+                                        formats = if (format in unit.formats) {
+                                            unit.formats - format
+                                        } else {
+                                            unit.formats + format
+                                        },
+                                    ),
+                                )
+                            },
+                            enabled = enabled,
+                            label = { Text(stringResource(format.labelResource)) },
+                        )
+                    }
+                }
+            }
+            ChipRow {
+                ReadingStatus.entries.forEach { status ->
+                    FilterChip(
+                        selected = unit.status == status,
+                        onClick = { onChange(unit.copy(status = status)) },
+                        enabled = enabled,
+                        label = { Text(stringResource(status.labelResource)) },
+                    )
+                }
+            }
+            issues.forField("units[$index].formats").let { formatIssues ->
+                validationMessage(formatIssues)?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+            HorizontalDivider()
+        }
+    }
+}
+
+private fun PublicationForm.withKind(kind: PublicationKind): PublicationForm = when (kind) {
+    PublicationKind.SINGLE -> copy(kind = kind, totalPublished = "", units = emptyList())
+    PublicationKind.COLLECTION -> copy(
+        kind = kind,
+        collectionId = null,
+        units = if (units.isEmpty()) listOf(UnitForm(label = "1")) else units,
+    )
+}
+
+private fun nextMainLabel(units: List<UnitForm>): String {
+    val highest = units
+        .filter { it.type == UnitType.MAIN }
+        .mapNotNull { it.label.trim().toIntOrNull() }
+        .maxOrNull() ?: 0
+    return (highest + 1).toString()
 }

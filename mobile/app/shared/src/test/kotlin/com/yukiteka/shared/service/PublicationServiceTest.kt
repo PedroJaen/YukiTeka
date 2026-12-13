@@ -2,6 +2,11 @@ package com.yukiteka.shared.service
 
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationDraft
+import com.yukiteka.shared.model.PublicationKind
+import com.yukiteka.shared.model.PublicationUnit
+import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.model.UnitFormat
+import com.yukiteka.shared.model.UnitType
 import com.yukiteka.shared.query.PublicationQuery
 import com.yukiteka.shared.repository.PublicationRepository
 import com.yukiteka.shared.validation.ValidationCode
@@ -109,6 +114,96 @@ class PublicationServiceTest {
         assertNotNull(updated)
         assertTrue(updated!!.updatedAt.isAfter(created.updatedAt))
     }
+
+    @Test
+    fun collectionStatusIsDerivedFromItsUnitsOnCreate() = runBlocking {
+        val repository = FakePublicationRepository()
+        val service = service(repository)
+
+        val created = service.create(collectionDraft())
+
+        assertEquals(PublicationKind.COLLECTION, created.kind)
+        assertEquals(ReadingStatus.READING, created.status)
+        assertEquals(2, created.units.size)
+    }
+
+    @Test
+    fun collectionStatusCanBeAppliedToEveryUnit() = runBlocking {
+        val repository = FakePublicationRepository()
+        val service = service(repository)
+        val created = service.create(collectionDraft())
+
+        val updated = service.setCollectionStatus(created.id, ReadingStatus.READ)
+
+        assertNotNull(updated)
+        assertEquals(ReadingStatus.READ, updated!!.status)
+        assertTrue(updated.units.all { it.status == ReadingStatus.READ })
+        assertEquals(2, updated.revision)
+    }
+
+    @Test
+    fun unitStatusUpdatesTheCollectionSummary() = runBlocking {
+        val repository = FakePublicationRepository()
+        val service = service(repository)
+        val created = service.create(collectionDraft())
+
+        val updated = service.setUnitStatus(created.id, "1", ReadingStatus.READ)
+
+        assertNotNull(updated)
+        assertEquals(ReadingStatus.READING, updated!!.status)
+        assertEquals(1, updated.units.count { it.status == ReadingStatus.READ })
+    }
+
+    @Test
+    fun unownedUnitClearsItsFormats() = runBlocking {
+        val repository = FakePublicationRepository()
+        val service = service(repository)
+        val created = service.create(collectionDraft())
+
+        val updated = service.setUnitOwnership(
+            created.id,
+            "1",
+            owned = false,
+            formats = setOf(UnitFormat.PHYSICAL, UnitFormat.DIGITAL),
+        )
+
+        assertNotNull(updated)
+        val unit = updated!!.units.single { it.label == "1" }
+        assertEquals(false, unit.owned)
+        assertTrue(unit.formats.isEmpty())
+    }
+
+    @Test
+    fun collectionOperationsReturnNullForStandalonePublications() = runBlocking {
+        val repository = FakePublicationRepository()
+        val service = service(repository)
+        val created = service.create(draft("Dune"))
+
+        assertEquals(null, service.setCollectionStatus(created.id, ReadingStatus.READ))
+        assertEquals(null, service.setUnitStatus(created.id, "1", ReadingStatus.READ))
+        assertEquals(
+            null,
+            service.setUnitOwnership(created.id, "1", owned = false, formats = emptySet()),
+        )
+    }
+
+    private fun collectionDraft() = PublicationDraft(
+        title = "Maga Tsuki",
+        kind = PublicationKind.COLLECTION,
+        totalPublished = 4,
+        units = listOf(
+            unit("1", ReadingStatus.READ),
+            unit("2", ReadingStatus.READING),
+        ),
+    )
+
+    private fun unit(label: String, status: ReadingStatus) = PublicationUnit(
+        label = label,
+        type = UnitType.MAIN,
+        owned = true,
+        formats = setOf(UnitFormat.PHYSICAL),
+        status = status,
+    )
 
     private fun service(
         repository: PublicationRepository,

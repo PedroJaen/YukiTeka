@@ -1,13 +1,18 @@
 package com.yukiteka.shared.service
 
+import com.yukiteka.shared.model.CollectionProgress
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationDraft
+import com.yukiteka.shared.model.PublicationKind
+import com.yukiteka.shared.model.PublicationUnit
 import java.time.Instant
 
 /**
  * Translates editable drafts into immutable domain records.
  *
  * Timestamps and revisions are derived here, never in the presentation layer.
+ * A collection always derives its status from its units, so the summary can
+ * never drift away from the volume-level states.
  */
 object PublicationFactory {
     fun create(
@@ -31,7 +36,7 @@ object PublicationFactory {
         description = draft.description,
         notes = draft.notes,
         cover = draft.cover,
-        status = draft.status,
+        status = statusFor(draft),
         rating = draft.rating,
         tags = draft.tags.toList(),
         customFields = draft.customFields.toMap(),
@@ -41,6 +46,10 @@ object PublicationFactory {
         lastModifiedBy = lastModifiedBy,
         deletedAt = null,
         conflictOf = null,
+        kind = draft.kind,
+        totalPublished = totalFor(draft),
+        units = unitsFor(draft),
+        collectionId = collectionFor(draft),
     )
 
     fun update(
@@ -63,13 +72,17 @@ object PublicationFactory {
         description = draft.description,
         notes = draft.notes,
         cover = draft.cover,
-        status = draft.status,
+        status = statusFor(draft),
         rating = draft.rating,
         tags = draft.tags.toList(),
         customFields = draft.customFields.toMap(),
         updatedAt = nextTimestamp(existing.updatedAt, now),
         revision = existing.revision + 1,
         lastModifiedBy = lastModifiedBy ?: existing.lastModifiedBy,
+        kind = draft.kind,
+        totalPublished = totalFor(draft),
+        units = unitsFor(draft),
+        collectionId = collectionFor(draft),
     )
 
     fun markDeleted(
@@ -105,7 +118,44 @@ object PublicationFactory {
         rating = publication.rating,
         tags = publication.tags,
         customFields = publication.customFields,
+        kind = publication.kind,
+        totalPublished = publication.totalPublished,
+        units = publication.units,
+        collectionId = publication.collectionId,
     )
+
+    /**
+     * Standalone publications keep the status chosen by the user. Collections
+     * use the calculated summary so the stored status always reflects the
+     * volume states.
+     */
+    private fun statusFor(draft: PublicationDraft) =
+        if (draft.kind == PublicationKind.COLLECTION) {
+            CollectionProgress.summaryStatus(normalizeUnits(draft.units))
+        } else {
+            draft.status
+        }
+
+    private fun totalFor(draft: PublicationDraft) =
+        draft.totalPublished.takeIf { draft.kind == PublicationKind.COLLECTION }
+
+    private fun unitsFor(draft: PublicationDraft) =
+        if (draft.kind == PublicationKind.COLLECTION) {
+            normalizeUnits(draft.units)
+        } else {
+            emptyList()
+        }
+
+    private fun collectionFor(draft: PublicationDraft) =
+        draft.collectionId.takeIf { draft.kind == PublicationKind.SINGLE }
+
+    private fun normalizeUnits(units: List<PublicationUnit>): List<PublicationUnit> =
+        units.map { unit ->
+            unit.copy(
+                label = unit.label.trim(),
+                formats = if (unit.owned) unit.formats else emptySet(),
+            )
+        }
 
     /**
      * Guarantees monotonic timestamps even if the device clock moves backwards,

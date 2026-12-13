@@ -26,4 +26,8 @@ data class PublicationDraft(
     val rating: Int? = null,
     val tags: List<String> = emptyList(),
     val customFields: Map<String, String> = emptyMap(),
+    val kind: PublicationKind = PublicationKind.SINGLE,
+    val totalPublished: Int? = null,
+    val units: List<PublicationUnit> = emptyList(),
+    val collectionId: String? = null,
 )

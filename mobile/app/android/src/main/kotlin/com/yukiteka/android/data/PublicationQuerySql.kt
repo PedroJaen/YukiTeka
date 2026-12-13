@@ -35,6 +35,11 @@ internal object PublicationQuerySql {
             query.statuses.forEach { arguments += it.name }
         }
 
+        query.collectionId?.let { collectionId ->
+            conditions += "collectionId = ?"
+            arguments += collectionId
+        }
+
         val sql = buildString {
             append("SELECT * FROM publications")
             if (conditions.isNotEmpty()) {

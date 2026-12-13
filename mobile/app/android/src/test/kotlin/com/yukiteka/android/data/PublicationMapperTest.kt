@@ -4,8 +4,12 @@ import com.yukiteka.shared.model.Cover
 import com.yukiteka.shared.model.CoverKind
 import com.yukiteka.shared.model.PartialDate
 import com.yukiteka.shared.model.Publication
+import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
+import com.yukiteka.shared.model.PublicationUnit
 import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.model.UnitFormat
+import com.yukiteka.shared.model.UnitType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -91,5 +95,47 @@ class PublicationMapperTest {
         )
 
         assertEquals(yearOnly, yearOnly.toEntity().toDomain())
+    }
+
+    @Test
+    fun collectionRoundTripsUnits() {
+        val collection = publication.copy(
+            kind = PublicationKind.COLLECTION,
+            totalPublished = 3,
+            units = listOf(
+                PublicationUnit(
+                    label = "1",
+                    type = UnitType.MAIN,
+                    owned = true,
+                    formats = setOf(UnitFormat.DIGITAL, UnitFormat.PHYSICAL),
+                    status = ReadingStatus.READ,
+                ),
+                PublicationUnit(
+                    label = "Guía",
+                    type = UnitType.EXTRA,
+                    owned = false,
+                    formats = emptySet(),
+                    status = ReadingStatus.UNREAD,
+                ),
+            ),
+        )
+
+        assertEquals(collection, collection.toEntity().toDomain())
+    }
+
+    @Test
+    fun specialKeepsItsCollectionReference() {
+        val collection = publication.copy(
+            kind = PublicationKind.COLLECTION,
+            totalPublished = 3,
+        )
+        val special = publication.copy(
+            id = "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+            kind = PublicationKind.SINGLE,
+            collectionId = collection.id,
+        )
+
+        assertEquals(collection.id, special.toEntity().toDomain().collectionId)
+        assertEquals(special, special.toEntity().toDomain())
     }
 }

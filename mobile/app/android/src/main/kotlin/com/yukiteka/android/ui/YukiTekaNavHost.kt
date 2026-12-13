@@ -91,6 +91,11 @@ fun YukiTekaNavHost(
                 },
                 onDelete = viewModel::delete,
                 onRetry = viewModel::retry,
+                onSetCollectionStatus = viewModel::setCollectionStatus,
+                onSetUnitStatus = viewModel::setUnitStatus,
+                onOpen = { relatedId ->
+                    navController.navigate("publication/${Uri.encode(relatedId)}")
+                },
             )
         }
 

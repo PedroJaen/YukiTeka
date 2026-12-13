@@ -45,7 +45,9 @@ import com.yukiteka.R
 import com.yukiteka.android.ui.formatPartialDate
 import com.yukiteka.android.ui.labelResource
 import com.yukiteka.android.ui.ratingLabel
+import com.yukiteka.shared.model.CollectionProgress
 import com.yukiteka.shared.model.Publication
+import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
 import com.yukiteka.shared.model.ReadingStatus
 import com.yukiteka.shared.query.PublicationSort
@@ -236,6 +238,19 @@ private fun PublicationCard(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                if (publication.kind == PublicationKind.COLLECTION) {
+                    Text(
+                        text = stringResource(R.string.library_kind_collection),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else if (publication.collectionId != null) {
+                    Text(
+                        text = stringResource(R.string.library_kind_special),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Text(
                     text = stringResource(publication.status.labelResource),
                     style = MaterialTheme.typography.labelMedium,
@@ -255,6 +270,19 @@ private fun PublicationCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            CollectionProgress.from(publication)?.let { progress ->
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(
+                        R.string.library_collection_progress,
+                        progress.ownedMainUnitCount,
+                        progress.totalPublished ?: progress.mainUnitCount,
+                        progress.missingCount,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

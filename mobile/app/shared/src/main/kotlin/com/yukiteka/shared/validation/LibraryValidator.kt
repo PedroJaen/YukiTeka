@@ -1,6 +1,7 @@
 package com.yukiteka.shared.validation
 
 import com.yukiteka.shared.model.LibraryDocument
+import com.yukiteka.shared.model.PublicationKind
 
 object LibraryValidator {
     fun validate(document: LibraryDocument): List<ValidationIssue> {
@@ -68,6 +69,22 @@ object LibraryValidator {
                 publication,
                 fieldPrefix = "publications[$index].",
             )
+        }
+
+        val byId = document.publications.associateBy { it.id }
+        document.publications.forEachIndexed { index, publication ->
+            val collectionId = publication.collectionId ?: return@forEachIndexed
+            val target = byId[collectionId]
+            when {
+                target == null -> collector.invalidRelation(
+                    "publications[$index].collectionId",
+                    "Collection reference '$collectionId' does not exist.",
+                )
+                target.kind != PublicationKind.COLLECTION -> collector.invalidRelation(
+                    "publications[$index].collectionId",
+                    "Collection reference '$collectionId' is not a collection.",
+                )
+            }
         }
 
         return collector.issues

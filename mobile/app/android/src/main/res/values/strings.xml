@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">YukiTeka</string>
 
     <string name="action_add">Add publication</string>
@@ -12,6 +12,7 @@
     <string name="action_retry">Retry</string>
     <string name="action_clear">Clear</string>
     <string name="action_clear_filters">Clear filters</string>
+    <string name="action_remove">Remove</string>
 
     <string name="library_title">My library</string>
     <string name="library_search_label">Search</string>
@@ -24,6 +25,9 @@
     <string name="library_no_results_title">No results</string>
     <string name="library_no_results_message">Try a different search or clear the filters.</string>
     <string name="library_error">The library could not be loaded.</string>
+    <string name="library_kind_collection">Collection</string>
+    <string name="library_kind_special">Special</string>
+    <string name="library_collection_progress" tools:ignore="PluralsCandidate">%1$d / %2$d owned · %3$d missing</string>
     <plurals name="library_count">
         <item quantity="one">%1$d publication</item>
         <item quantity="other">%1$d publications</item>
@@ -42,6 +46,14 @@
     <string name="type_magazine">Magazine</string>
     <string name="type_other">Other</string>
 
+    <string name="kind_single">Standalone</string>
+    <string name="kind_collection">Collection</string>
+    <string name="unit_type_main">Main</string>
+    <string name="unit_type_extra">Extra</string>
+    <string name="unit_format_physical">Physical</string>
+    <string name="unit_format_digital">Digital</string>
+    <string name="unit_main_label">Vol. %1$s</string>
+
     <string name="status_unread">Unread</string>
     <string name="status_reading">Reading</string>
     <string name="status_read">Read</string>
@@ -54,6 +66,17 @@
     <string name="detail_section_bibliographic">Bibliographic data</string>
     <string name="detail_section_personal">Your data</string>
     <string name="detail_section_metadata">Metadata</string>
+    <string name="detail_section_collection">Collection</string>
+    <string name="detail_section_specials">Separate specials</string>
+    <string name="detail_section_parent">Collection</string>
+    <string name="detail_collection_progress">Progress</string>
+    <string name="detail_collection_progress_value" tools:ignore="PluralsCandidate">%1$d of %2$d volumes owned · %3$d of %4$d units read</string>
+    <string name="detail_missing_volumes">Missing volumes</string>
+    <string name="detail_missing_none">None</string>
+    <string name="detail_collection_status">Set the status of every volume</string>
+    <string name="detail_unit_owned">Owned</string>
+    <string name="detail_unit_missing">Missing</string>
+    <string name="detail_action_failed">The change could not be saved.</string>
     <string name="detail_authors">Authors</string>
     <string name="detail_publisher">Publisher</string>
     <string name="detail_volume">Volume</string>
@@ -103,6 +126,21 @@
     <string name="edit_field_rating">Rating</string>
     <string name="edit_field_tags">Tags (comma separated)</string>
     <string name="edit_field_custom_fields_hint">Custom fields are preserved but cannot be edited in this phase.</string>
+    <string name="edit_field_kind">Publication kind</string>
+    <string name="edit_kind_hint">A collection groups numbered volumes and extras and is edited as one record. Use a separate special to show an extra card in the library.</string>
+    <string name="edit_field_total_published">Published volumes</string>
+    <string name="edit_collection_status">Status of the whole collection</string>
+    <string name="edit_collection_status_hint">Applies the chosen status to every volume.</string>
+    <string name="edit_units">Volumes</string>
+    <string name="edit_units_hint">Add owned or missing volumes. Extras do not count towards the published total.</string>
+    <string name="edit_add_unit">Add volume</string>
+    <string name="edit_unit_number">Volume %1$d</string>
+    <string name="edit_unit_label">Label (number or name)</string>
+    <string name="edit_unit_owned">I own it</string>
+    <string name="edit_unit_missing">I am missing it</string>
+    <string name="edit_collection_parent">Part of a collection</string>
+    <string name="edit_collection_parent_hint">Optional. Link this standalone special to a collection without adding it as a volume.</string>
+    <string name="edit_collection_none">None</string>
     <string name="edit_save_error">The publication could not be saved.</string>
     <string name="edit_load_error">The publication could not be loaded.</string>
 

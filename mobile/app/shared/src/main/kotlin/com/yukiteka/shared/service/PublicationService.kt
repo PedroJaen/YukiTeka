@@ -2,6 +2,10 @@ package com.yukiteka.shared.service
 
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationDraft
+import com.yukiteka.shared.model.PublicationKind
+import com.yukiteka.shared.model.PublicationUnit
+import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.model.UnitFormat
 import com.yukiteka.shared.repository.PublicationRepository
 import com.yukiteka.shared.validation.PublicationValidator
 import com.yukiteka.shared.validation.ValidationIssue
@@ -67,6 +71,77 @@ class PublicationService(
         if (existing.deletedAt != null) return false
         repository.save(PublicationFactory.markDeleted(existing, now(), lastModifiedBy))
         return true
+    }
+
+    /**
+     * Applies one status to every unit of a collection. The collection summary
+     * is recalculated by the factory, so the stored record stays consistent.
+     *
+     * @return the stored record, or `null` when the identifier does not exist
+     * or does not identify a collection.
+     */
+    suspend fun setCollectionStatus(id: String, status: ReadingStatus): Publication? {
+        val existing = repository.findById(id) ?: return null
+        if (existing.kind != PublicationKind.COLLECTION) return null
+        return saveUnits(existing, existing.units.map { it.copy(status = status) })
+    }
+
+    /**
+     * Updates the reading status of one unit, addressed by its label.
+     *
+     * @return the stored record, or `null` when the collection or the unit does
+     * not exist.
+     */
+    suspend fun setUnitStatus(id: String, label: String, status: ReadingStatus): Publication? {
+        val existing = repository.findById(id) ?: return null
+        if (existing.kind != PublicationKind.COLLECTION) return null
+        val index = existing.units.indexOfFirst { it.label == label }
+        if (index < 0) return null
+        val units = existing.units.toMutableList().apply {
+            this[index] = this[index].copy(status = status)
+        }
+        return saveUnits(existing, units)
+    }
+
+    /**
+     * Updates ownership and formats of one unit. When a unit stops being owned
+     * the formats are cleared so the record cannot describe a format that the
+     * user does not own.
+     *
+     * @return the stored record, or `null` when the collection or the unit does
+     * not exist.
+     */
+    suspend fun setUnitOwnership(
+        id: String,
+        label: String,
+        owned: Boolean,
+        formats: Set<UnitFormat>,
+    ): Publication? {
+        val existing = repository.findById(id) ?: return null
+        if (existing.kind != PublicationKind.COLLECTION) return null
+        val index = existing.units.indexOfFirst { it.label == label }
+        if (index < 0) return null
+        val units = existing.units.toMutableList().apply {
+            this[index] = this[index].copy(
+                owned = owned,
+                formats = if (owned) formats else emptySet(),
+            )
+        }
+        return saveUnits(existing, units)
+    }
+
+    private suspend fun saveUnits(
+        existing: Publication,
+        units: List<PublicationUnit>,
+    ): Publication {
+        val draft = PublicationFactory.toDraft(existing).copy(units = units)
+        val updated = PublicationFactory.update(existing, draft, now(), lastModifiedBy)
+        val issues = PublicationValidator.validate(updated)
+        if (issues.isNotEmpty()) {
+            throw PublicationValidationException(issues)
+        }
+        repository.save(updated)
+        return updated
     }
 
     suspend fun find(id: String): Publication? = repository.findById(id)

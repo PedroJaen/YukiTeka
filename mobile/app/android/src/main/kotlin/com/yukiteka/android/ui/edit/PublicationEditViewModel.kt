@@ -8,8 +8,13 @@ import com.yukiteka.shared.model.CoverKind
 import com.yukiteka.shared.model.PartialDate
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationDraft
+import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
+import com.yukiteka.shared.model.PublicationUnit
 import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.model.UnitFormat
+import com.yukiteka.shared.model.UnitType
+import com.yukiteka.shared.query.PublicationQuery
 import com.yukiteka.shared.repository.PublicationRepository
 import com.yukiteka.shared.service.PublicationService
 import com.yukiteka.shared.service.PublicationValidationException
@@ -18,6 +23,7 @@ import com.yukiteka.shared.validation.ValidationIssue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -42,6 +48,18 @@ data class PublicationForm(
     val status: ReadingStatus = ReadingStatus.UNREAD,
     val rating: Int? = null,
     val tags: String = "",
+    val kind: PublicationKind = PublicationKind.SINGLE,
+    val totalPublished: String = "",
+    val units: List<UnitForm> = emptyList(),
+    val collectionId: String? = null,
+)
+
+data class UnitForm(
+    val label: String = "",
+    val type: UnitType = UnitType.MAIN,
+    val owned: Boolean = true,
+    val formats: Set<UnitFormat> = setOf(UnitFormat.PHYSICAL),
+    val status: ReadingStatus = ReadingStatus.UNREAD,
 )
 
 data class PublicationEditUiState(
@@ -55,6 +73,7 @@ data class PublicationEditUiState(
     val hasCover: Boolean = false,
     val form: PublicationForm = PublicationForm(),
     val issues: List<ValidationIssue> = emptyList(),
+    val collections: List<Publication> = emptyList(),
 )
 
 class PublicationEditViewModel(
@@ -77,6 +96,7 @@ class PublicationEditViewModel(
         if (id != null) {
             load(id)
         }
+        observeCollections()
     }
 
     fun updateForm(form: PublicationForm) {
@@ -127,6 +147,27 @@ class PublicationEditViewModel(
         load(currentId)
     }
 
+    /**
+     * Keeps the list of possible parent collections available for specials
+     * that are stored as separate publications.
+     */
+    private fun observeCollections() {
+        viewModelScope.launch {
+            try {
+                repository.observe(PublicationQuery()).collect { publications ->
+                    val collections = publications.filter {
+                        it.kind == PublicationKind.COLLECTION &&
+                            it.deletedAt == null &&
+                            it.id != id
+                    }
+                    _state.update { it.copy(collections = collections) }
+                }
+            } catch (error: Exception) {
+                // The form still works without the optional collection picker.
+            }
+        }
+    }
+
     private fun load(publicationId: String) {
         viewModelScope.launch {
             val publication = try {
@@ -167,6 +208,11 @@ class PublicationEditViewModel(
         val publicationDate = year?.let { PartialDate(year = it, month = month, day = day) }
 
         val pageCount = parseOptionalInt(form.pageCount, "pageCount", issues)
+        val totalPublished = if (form.kind == PublicationKind.COLLECTION) {
+            parseOptionalInt(form.totalPublished, "totalPublished", issues)
+        } else {
+            null
+        }
 
         val cover = when {
             form.removeCover -> null
@@ -197,6 +243,14 @@ class PublicationEditViewModel(
             rating = form.rating,
             tags = splitList(form.tags),
             customFields = existing?.customFields.orEmpty(),
+            kind = form.kind,
+            totalPublished = totalPublished,
+            units = if (form.kind == PublicationKind.COLLECTION) {
+                form.units.map(UnitForm::toDomain)
+            } else {
+                emptyList()
+            },
+            collectionId = form.collectionId.takeIf { form.kind == PublicationKind.SINGLE },
         )
         return ParsedDraft(draft = draft, issues = issues)
     }
@@ -264,4 +318,24 @@ private fun Publication.toForm(): PublicationForm = PublicationForm(
     status = status,
     rating = rating,
     tags = tags.joinToString(", "),
+    kind = kind,
+    totalPublished = totalPublished?.toString().orEmpty(),
+    units = units.map { unit ->
+        UnitForm(
+            label = unit.label,
+            type = unit.type,
+            owned = unit.owned,
+            formats = unit.formats,
+            status = unit.status,
+        )
+    },
+    collectionId = collectionId,
+)
+
+private fun UnitForm.toDomain(): PublicationUnit = PublicationUnit(
+    label = label.trim(),
+    type = type,
+    owned = owned,
+    formats = if (owned) formats else emptySet(),
+    status = status,
 )

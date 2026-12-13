@@ -28,4 +28,8 @@ data class Publication(
     val lastModifiedBy: String? = null,
     val deletedAt: Instant? = null,
     val conflictOf: String? = null,
+    val kind: PublicationKind = PublicationKind.SINGLE,
+    val totalPublished: Int? = null,
+    val units: List<PublicationUnit> = emptyList(),
+    val collectionId: String? = null,
 )

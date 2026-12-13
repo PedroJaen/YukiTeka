@@ -3,8 +3,12 @@ package com.yukiteka.shared.search
 import com.yukiteka.shared.model.PartialDate
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationDraft
+import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
+import com.yukiteka.shared.model.PublicationUnit
 import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.model.UnitFormat
+import com.yukiteka.shared.model.UnitType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -49,6 +53,26 @@ class PublicationSearchTextTest {
         val text = PublicationSearchText.from(publication)
 
         assertFalse(text.contains("nota privada"))
+    }
+
+    @Test
+    fun indexesCollectionUnitLabels() {
+        val collection = publication.copy(
+            title = "Maga Tsuki",
+            kind = PublicationKind.COLLECTION,
+            totalPublished = 3,
+            units = listOf(
+                PublicationUnit(
+                    label = "Guía de personajes",
+                    type = UnitType.EXTRA,
+                    formats = setOf(UnitFormat.DIGITAL),
+                ),
+            ),
+        )
+
+        val text = PublicationSearchText.from(collection)
+
+        assertTrue(text.contains("guia de personajes"))
     }
 
     @Test

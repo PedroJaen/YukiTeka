@@ -1,5 +1,6 @@
 package com.yukiteka.android.ui.detail
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,9 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,7 +42,11 @@ import com.yukiteka.android.ui.formatInstant
 import com.yukiteka.android.ui.formatPartialDate
 import com.yukiteka.android.ui.labelResource
 import com.yukiteka.android.ui.ratingLabel
+import com.yukiteka.shared.model.CollectionProgress
 import com.yukiteka.shared.model.Publication
+import com.yukiteka.shared.model.PublicationUnit
+import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.model.UnitType
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,15 +57,24 @@ fun PublicationDetailScreen(
     onDelete: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onSetCollectionStatus: (ReadingStatus) -> Unit = {},
+    onSetUnitStatus: (String, ReadingStatus) -> Unit = { _, _ -> },
+    onOpen: (String) -> Unit = {},
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     val publication = state.publication
     val snackbarHostState = remember { SnackbarHostState() }
     val deleteFailedMessage = stringResource(R.string.detail_delete_failed)
+    val updateFailedMessage = stringResource(R.string.detail_action_failed)
 
     LaunchedEffect(state.deleteFailed) {
         if (state.deleteFailed) {
             snackbarHostState.showSnackbar(deleteFailedMessage)
+        }
+    }
+    LaunchedEffect(state.updateFailed) {
+        if (state.updateFailed) {
+            snackbarHostState.showSnackbar(updateFailedMessage)
         }
     }
 
@@ -114,7 +131,14 @@ fun PublicationDetailScreen(
                     title = stringResource(R.string.detail_not_found),
                 )
 
-                else -> PublicationDetails(publication = publication)
+                else -> PublicationDetails(
+                    publication = publication,
+                    specials = state.specials,
+                    parentCollection = state.parentCollection,
+                    onSetCollectionStatus = onSetCollectionStatus,
+                    onSetUnitStatus = onSetUnitStatus,
+                    onOpen = onOpen,
+                )
             }
         }
     }
@@ -144,7 +168,16 @@ fun PublicationDetailScreen(
 }
 
 @Composable
-private fun PublicationDetails(publication: Publication) {
+private fun PublicationDetails(
+    publication: Publication,
+    specials: List<Publication>,
+    parentCollection: Publication?,
+    onSetCollectionStatus: (ReadingStatus) -> Unit,
+    onSetUnitStatus: (String, ReadingStatus) -> Unit,
+    onOpen: (String) -> Unit,
+) {
+    val progress = CollectionProgress.from(publication)
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -234,6 +267,83 @@ private fun PublicationDetails(publication: Publication) {
             )
         }
 
+        if (parentCollection != null) {
+            item {
+                Text(
+                    text = stringResource(R.string.detail_section_parent),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = { onOpen(parentCollection.id) }) {
+                    Text(parentCollection.title)
+                }
+            }
+        }
+
+        if (progress != null) {
+            section(R.string.detail_section_collection) {
+                item {
+                    DetailField(
+                        label = stringResource(R.string.detail_collection_progress),
+                        value = stringResource(
+                            R.string.detail_collection_progress_value,
+                            progress.ownedMainUnitCount,
+                            progress.totalPublished ?: progress.mainUnitCount,
+                            progress.readUnitCount,
+                            progress.unitCount,
+                        ),
+                    )
+                }
+                item {
+                    DetailField(
+                        label = stringResource(R.string.detail_missing_volumes),
+                        value = if (progress.missingLabels.isEmpty()) {
+                            stringResource(R.string.detail_missing_none)
+                        } else {
+                            progress.missingLabels.joinToString(", ")
+                        },
+                    )
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.detail_collection_status),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            ReadingStatus.entries.forEach { status ->
+                                FilterChip(
+                                    selected = publication.units.isNotEmpty() &&
+                                        publication.units.all { it.status == status },
+                                    onClick = { onSetCollectionStatus(status) },
+                                    label = { Text(stringResource(status.labelResource)) },
+                                )
+                            }
+                        }
+                    }
+                }
+                items(publication.units, key = { "unit-${it.label}" }) { unit ->
+                    UnitRow(unit = unit, onSetStatus = onSetUnitStatus)
+                }
+            }
+
+            if (specials.isNotEmpty()) {
+                section(R.string.detail_section_specials) {
+                    items(specials, key = { it.id }) { special ->
+                        TextButton(onClick = { onOpen(special.id) }) {
+                            Text(special.title)
+                        }
+                    }
+                }
+            }
+        }
+
         section(R.string.detail_section_bibliographic) {
             item {
                 DetailField(
@@ -300,6 +410,65 @@ private fun PublicationDetails(publication: Publication) {
                         value = formatInstant(deletedAt),
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnitRow(
+    unit: PublicationUnit,
+    onSetStatus: (String, ReadingStatus) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (unit.type == UnitType.MAIN) {
+                    stringResource(R.string.unit_main_label, unit.label)
+                } else {
+                    unit.label
+                },
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = stringResource(unit.type.labelResource),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(
+                    if (unit.owned) R.string.detail_unit_owned else R.string.detail_unit_missing,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (unit.formats.isNotEmpty()) {
+                val formatLabels = unit.formats
+                    .sortedBy { it.ordinal }
+                    .map { stringResource(it.labelResource) }
+                Text(
+                    text = formatLabels.joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ReadingStatus.entries.forEach { status ->
+                FilterChip(
+                    selected = unit.status == status,
+                    onClick = { onSetStatus(unit.label, status) },
+                    label = { Text(stringResource(status.labelResource)) },
+                )
             }
         }
     }

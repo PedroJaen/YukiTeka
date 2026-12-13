@@ -1,7 +1,7 @@
 {
   "format": "yukiteka-library",
-  "schemaVersion": 1,
-  "minReaderVersion": 1,
+  "schemaVersion": 2,
+  "minReaderVersion": 2,
   "libraryId": "0f0f5c4e-4b1a-4b7e-9c6a-2f6d0f1a9b3c",
   "generator": {
     "app": "ANDROID",
@@ -25,6 +25,7 @@
         "day": 27
       },
       "type": "BOOK",
+      "kind": "SINGLE",
       "language": "es",
       "isbn": "978-84-376-0494-7",
       "pageCount": 880,
@@ -62,6 +63,7 @@
         "month": 11
       },
       "type": "MANGA",
+      "kind": "SINGLE",
       "language": "ja",
       "pageCount": 320,
       "cover": {
@@ -90,6 +92,7 @@
         "month": 12
       },
       "type": "MAGAZINE",
+      "kind": "SINGLE",
       "language": "ru",
       "issn": "0028-1263",
       "status": "UNREAD",
@@ -120,6 +123,7 @@
         "day": 27
       },
       "type": "BOOK",
+      "kind": "SINGLE",
       "language": "es",
       "isbn": "978-84-376-0494-7",
       "pageCount": 880,
@@ -139,12 +143,97 @@
       "title": "Revista descartada",
       "authors": [],
       "type": "MAGAZINE",
+      "kind": "SINGLE",
       "status": "ABANDONED",
       "createdAt": "2026-11-20T16:00:00Z",
       "updatedAt": "2026-12-08T09:10:00Z",
       "revision": 5,
       "lastModifiedBy": "android-device-a",
       "deletedAt": "2026-12-08T09:10:00Z"
+    },
+    {
+      "id": "f6a7b8c9-d0e1-4f2a-8b3c-4d5e6f708192",
+      "title": "Maga Tsuki",
+      "authors": [
+        "Varios autores"
+      ],
+      "publisher": "Maga Tsuki",
+      "type": "MAGAZINE",
+      "kind": "COLLECTION",
+      "language": "ja",
+      "status": "READING",
+      "totalPublished": 12,
+      "units": [
+        {
+          "label": "1",
+          "formats": [
+            "PHYSICAL"
+          ],
+          "status": "READ"
+        },
+        {
+          "label": "2",
+          "formats": [
+            "PHYSICAL"
+          ],
+          "status": "READ"
+        },
+        {
+          "label": "3",
+          "formats": [
+            "DIGITAL"
+          ],
+          "status": "READING"
+        },
+        {
+          "label": "4",
+          "owned": false,
+          "formats": [],
+          "status": "UNREAD"
+        },
+        {
+          "label": "5",
+          "formats": [
+            "PHYSICAL"
+          ]
+        },
+        {
+          "label": "Guía de personajes",
+          "type": "EXTRA",
+          "formats": [
+            "DIGITAL"
+          ],
+          "status": "READ"
+        }
+      ],
+      "tags": [
+        "revista",
+        "colección"
+      ],
+      "createdAt": "2026-12-03T10:00:00Z",
+      "updatedAt": "2026-12-12T09:30:00Z",
+      "revision": 6,
+      "lastModifiedBy": "android-device-a"
+    },
+    {
+      "id": "a7b8c9d0-e1f2-4a3b-8c4d-5e6f708192a3",
+      "title": "Maga Tsuki — Especial de verano",
+      "authors": [
+        "Varios autores"
+      ],
+      "publisher": "Maga Tsuki",
+      "type": "MAGAZINE",
+      "kind": "SINGLE",
+      "language": "ja",
+      "status": "READ",
+      "collectionId": "f6a7b8c9-d0e1-4f2a-8b3c-4d5e6f708192",
+      "tags": [
+        "especial"
+      ],
+      "createdAt": "2026-12-04T11:00:00Z",
+      "updatedAt": "2026-12-09T17:20:00Z",
+      "revision": 2,
+      "lastModifiedBy": "android-device-b"
     }
   ]
 }

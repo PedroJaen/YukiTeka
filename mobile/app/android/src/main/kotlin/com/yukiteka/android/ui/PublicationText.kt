@@ -4,8 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.yukiteka.R
 import com.yukiteka.shared.model.PartialDate
+import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
 import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.model.UnitFormat
+import com.yukiteka.shared.model.UnitType
 import com.yukiteka.shared.query.PublicationSort
 import com.yukiteka.shared.validation.ValidationCode
 import com.yukiteka.shared.validation.ValidationIssue
@@ -24,6 +27,24 @@ val PublicationType.labelResource: Int
         PublicationType.MANGA -> R.string.type_manga
         PublicationType.MAGAZINE -> R.string.type_magazine
         PublicationType.OTHER -> R.string.type_other
+    }
+
+val PublicationKind.labelResource: Int
+    get() = when (this) {
+        PublicationKind.SINGLE -> R.string.kind_single
+        PublicationKind.COLLECTION -> R.string.kind_collection
+    }
+
+val UnitType.labelResource: Int
+    get() = when (this) {
+        UnitType.MAIN -> R.string.unit_type_main
+        UnitType.EXTRA -> R.string.unit_type_extra
+    }
+
+val UnitFormat.labelResource: Int
+    get() = when (this) {
+        UnitFormat.PHYSICAL -> R.string.unit_format_physical
+        UnitFormat.DIGITAL -> R.string.unit_format_digital
     }
 
 val ReadingStatus.labelResource: Int
