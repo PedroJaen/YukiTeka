@@ -498,8 +498,10 @@ Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `Pu
 
 - Rama de trabajo: `app/Modelo-Colecciones`, creada desde la punta local de `app/Fase-2-Persistencia-Room` (`0ae3f6e`).
 - Commit local de código: `6c2aa38 feat(android): add collections, volumes and physical/digital formats`.
-- La documentación de esta ampliación se registra en un commit posterior de la misma rama.
-- No hay `push` ni merge. Ambas operaciones requieren autorización explícita e individual.
+- Commit local de documentación: `ba8c8e2 docs: document collections model and Phase 2b results`.
+- Rama publicada en `origin` el 2026-12-13 tras autorización explícita e individual del usuario. El `push` creó `origin/app/Modelo-Colecciones` en `ba8c8e2` y estableció su upstream.
+- `main` permanece en `c98f879`; no se ha fusionado nada.
+- Cualquier `push` posterior o merge a `main` requiere una nueva autorización explícita e individual.
 
 ### Pendiente
 
