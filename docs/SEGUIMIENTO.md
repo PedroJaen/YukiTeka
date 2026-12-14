@@ -279,6 +279,311 @@ Avisos de lint intencionados:
 
 ---
 
+## 2026-12-12 — Fase 1 aprobada y publicada
+
+**Estado:** Fase 1 aprobada. Fase 2 iniciada.
+
+### Trabajo realizado
+
+- Revisión y aprobación explícita de la Fase 1 por parte del usuario.
+- Merge por fast-forward de `app/Fase-1-Estructura-Android` en `main`.
+- Publicación de `main` en `origin` tras autorización explícita e individual.
+
+### Git
+
+- `main` y `origin/main` apuntan al commit `c98f879`.
+- La rama `app/Fase-1-Estructura-Android` conserva el mismo commit.
+- No se creó ningún remoto nuevo ni se modificó la configuración de Git.
+- La rama de Fase 2, `app/Fase-2-Persistencia-Room`, se creó desde `main`.
+
+### Limitaciones conocidas
+
+- Se mantienen las limitaciones de la Fase 1: sin persistencia, sincronización, autenticación ni proyecto web.
+
+### Pendiente
+
+- Completar la Fase 2 y solicitar su aprobación antes de fusionar o publicar.
+
+---
+
+## 2026-12-12 — Fase 2: persistencia Room y CRUD local
+
+**Estado:** Fase 2 en revisión. Existe persistencia local Room, CRUD de publicaciones, búsqueda, filtros, ordenación y navegación Compose. No hay sincronización, autenticación ni proyecto web.
+
+### Trabajo realizado
+
+- Añadidas las dependencias de la fase: Room 2.8.5, KSP 2.3.15, Navigation Compose 2.9.8, serialización y coroutines en Android, y Room Testing.
+- Fijado `navigation-compose 2.9.8` porque 2.10.2 exige `compileSdk 37` y arrastra Lifecycle 2.11 (D-035).
+- Ampliado el dominio compartido con `PublicationDraft`, `PublicationFactory`, `PublicationService`, `PublicationValidationException`, `PublicationQuery`, `PublicationSort`, `SearchNormalizer` y `PublicationSearchText`.
+- Ampliada la interfaz `PublicationRepository` con `observe(query)`, `observeById`, `findById` y `save`.
+- Implementada la capa de datos Android: `PublicationEntity`, `PublicationDao`, `PublicationMapper`, `PublicationQuerySql`, `RoomPublicationRepository` y `YukiTekaDatabase` versión 1 con esquema exportado.
+- Implementados la aplicación y el contenedor manual de dependencias: `YukiTekaApplication` y `AppContainer`.
+- Implementadas las pantallas Compose de lista, detalle y edición con sus ViewModels, navegación y recursos en inglés y español.
+- Implementado el borrado lógico con confirmación y mensaje de error.
+- Añadida una semilla de demostración idempotente solo en `src/debug`, sin datos ficticios en release.
+- Corregidos los avisos reales de lint: plural español `many`, recurso de error de borrado no mostrado y recurso de validación sin uso.
+- Actualizada la documentación de la fase.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `AGENTS.md` | Regla permanente de actualización documental en cada cambio |
+| `mobile/gradle/libs.versions.toml`, `mobile/build.gradle.kts` | Room, KSP, Navigation, serialización y coroutines |
+| `mobile/app/android/build.gradle.kts` | Plugins KSP/Room, dependencias y `schemaDirectory` |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/PublicationDraft.kt` | Modelo editable |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/query/` | Consulta y ordenación |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/search/` | Normalización y texto de búsqueda |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/service/` | Casos de uso, fábrica y error de validación |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/repository/Repositories.kt` | Observación por consulta e identificador |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/` | Entidad, DAO, base de datos, mapper, SQL y repositorio |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/AppContainer.kt`, `YukiTekaApplication.kt` | Composición de dependencias |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/` | Navegación, lista, detalle, edición, ViewModels y textos |
+| `mobile/app/android/src/main/res/values/strings.xml`, `values-es/strings.xml` | Recursos de las pantallas y plurales |
+| `mobile/app/android/src/debug/` | Semilla de demostración y Application de debug |
+| `mobile/app/android/schemas/` | Esquema Room versión 1 exportado |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/data/` | Pruebas de mapper y SQL |
+| `mobile/app/android/src/androidTest/kotlin/com/yukiteka/android/` | Pruebas de DAO, persistencia, esquema e interfaz |
+| `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/BUILD.md`, `docs/TESTING.md`, `docs/I18N.md` | Estado real de la Fase 2 |
+| `docs/ROADMAP.md`, `docs/DECISIONS.md`, `docs/adr/ADR-0008-persistencia-room.md` | Resultado, D-032 a D-035 y ADR |
+| `README.md`, `docs/SEGUIMIENTO.md` | Estado del proyecto y este registro |
+
+### Comprobaciones ejecutadas
+
+Todos los comandos se ejecutaron desde `mobile/`.
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas de dominio y contrato | `.\gradlew.bat :app:shared:test` | 59 pruebas, 0 fallos |
+| Pruebas unitarias Android | `.\gradlew.bat :app:android:testDebugUnitTest` | 13 pruebas, 0 fallos |
+| Compilación del APK de test | `.\gradlew.bat :app:android:assembleDebugAndroidTest` | Correcto |
+| Pruebas instrumentadas | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 20 pruebas en AVD `Medium_Phone_API_37.0`, 0 fallos |
+| Lint | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
+
+Desglose JVM: `JsonSchemaValidationTest` 5, `LibraryJsonTest` 12, `PublicationServiceTest` 7, `SearchNormalizerTest` 7, `PublicationSearchTextTest` 3, `IdentifiersTest` 6, `LibraryValidatorTest` 3, `PublicationValidatorTest` 16.
+
+Desglose Android: `BuildConfigurationTest` 2, `PublicationMapperTest` 5 y `PublicationQuerySqlTest` 6.
+
+Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 1, `PublicationDaoTest` 7, `LibraryScreenTest` 4, `PublicationDetailScreenTest` 3 y `PublicationEditScreenTest` 4.
+
+Avisos de lint intencionados:
+
+- `OldTargetApi`: `targetSdk 36` mientras API 37 está disponible.
+- `GradleDependency`: existe un `compileSdk` más nuevo.
+
+### Problemas encontrados y resoluciones
+
+| Problema | Resolución |
+|---|---|
+| `navigation-compose 2.10.2` exigía `compileSdk 37` y Lifecycle 2.11 | Se fijó `navigation-compose 2.9.8` (D-035) |
+| El esquema de Room debía estar disponible en androidTest | El plugin de Room lo copia a los assets con `copyRoomSchemasToAndroidTestAssets` |
+| `MigrationTestHelper` cambió su API | Se usó como regla con `@get:Rule` y `closeWhenFinished` |
+| `createComposeRule` de JUnit4 estaba obsoleto | Se migró a `androidx.compose.ui.test.junit4.v2` |
+| El botón de guardar quedaba fuera de pantalla en la prueba | Se localizó el ancestro con desplazamiento y se usó `performScrollTo` |
+| El mensaje de fallo de borrado no se mostraba | Se añadió `SnackbarHost` y `LaunchedEffect` |
+| Faltaba el plural español `many` y sobraba un recurso sin uso | Se corrigieron ambos |
+
+### Limitaciones conocidas
+
+- No existe sincronización con Google Drive ni autenticación.
+- No existe proyecto web; `web/` solo contiene documentación.
+- Solo existe la versión 1 del esquema Room; no hay migración histórica. `DatabaseSchemaTest` valida la creación del esquema, no una migración.
+- No hay prueba automatizada de paridad de claves entre inglés y español.
+- La portada se edita como URL y se persiste, pero no se renderiza como imagen en las pantallas.
+- Los campos personalizados se conservan y se muestran en el detalle, pero todavía no se editan desde el formulario.
+- La búsqueda no aplica tokenización lingüística avanzada; usa coincidencia de tokens normalizados.
+- El AVD utilizado es API 37; la aplicación compila contra API 36 con `minSdk 26`.
+- La compartición de `appDataFolder` entre Android y web sigue sin validar.
+
+### Git
+
+- Rama de trabajo: `app/Fase-2-Persistencia-Room`, creada desde `main` (`c98f879`).
+- Commits locales de la fase:
+  - `7c06fc2 docs: require documentation updates with every change`
+  - `fee4a47 feat(android): add Room persistence, local CRUD and Phase 2 docs`
+  - `73ad31e docs: record Phase 2 local commits`
+- Rama publicada en `origin` el 2026-12-12 tras autorización explícita e individual del usuario. El `push` se limitó a `app/Fase-2-Persistencia-Room`.
+- El commit `docs: record Phase 2 branch publication` registra esta publicación en local y queda pendiente de un `push` autorizado.
+- No se ha fusionado en `main`; el merge requiere autorización explícita e individual.
+
+### Pendiente
+
+- Revisión y aprobación explícita de la Fase 2 por parte del usuario.
+- No iniciar la Fase 3 hasta la aprobación.
+- Merge a `main` solo con autorización individual.
+
+---
+
+## 2026-12-13 — Ampliación 2b: colecciones, volúmenes y formatos físico/digital
+
+**Estado:** Ampliación implementada y verificada en la rama `app/Modelo-Colecciones`. Pendiente de revisión y aprobación antes de iniciar la Fase 3. No hay push ni merge.
+
+### Trabajo realizado
+
+- Se añadió `PublicationKind` (`SINGLE`/`COLLECTION`) y `PublicationUnit` con `UnitType` (`MAIN`/`EXTRA`), `UnitFormat` (`PHYSICAL`/`DIGITAL`), propiedad y estado por unidad.
+- `CollectionProgress` deriva progreso, volúmenes faltantes y resumen de estado sin almacenar datos duplicados.
+- `PublicationFactory` normaliza unidades y deriva el estado de las colecciones; `PublicationValidator` y `LibraryValidator` validan colecciones, unidades y referencias `collectionId`.
+- `PublicationService` incorpora `setCollectionStatus`, `setUnitStatus` y `setUnitOwnership` con validación y guardado.
+- El contrato JSON pasó a `schemaVersion 2`/`minReaderVersion 2`, con DTOs, mapeadores, esquema y ejemplo de 7 publicaciones (colección + especial separado).
+- Room pasó a versión 2 con `MIGRATION_1_2` real y esquema `2.json`.
+- La UI permite elegir tipo, total publicado, editor de unidades, estado masivo y selector de colección para especiales; el detalle muestra progreso, faltantes, unidades, especiales y colección padre.
+- Se documentó la decisión en `ADR-0009` y en `D-036` a `D-042`.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/PublicationKind.kt` | Tipo de publicación |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/PublicationUnit.kt` | Unidades y enums |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/CollectionProgress.kt` | Progreso y resumen derivados |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/Publication.kt`, `PublicationDraft.kt` | Campos de colección |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/service/PublicationFactory.kt`, `PublicationService.kt` | Normalización, estado y operaciones por unidad |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/validation/PublicationValidator.kt`, `LibraryValidator.kt` | Reglas de colecciones |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/json/Dtos.kt`, `DtoMappers.kt`, `LibraryJson.kt` | Contrato JSON v2 |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/search/PublicationSearchText.kt` | Búsqueda por etiquetas de unidades |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/query/PublicationQuery.kt` | Filtro por `collectionId` |
+| `schemas/library.schema.json`, `schemas/examples/library.example.json` | Esquema v2 y ejemplo ampliado |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/local/PublicationEntity.kt`, `YukiTekaDatabase.kt` | Room v2 y migración |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/PublicationMapper.kt`, `PublicationQuerySql.kt` | Serialización de unidades y filtro |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/` | Formulario, detalle, lista, navegación y textos |
+| `mobile/app/android/src/main/res/values/strings.xml`, `values-es/strings.xml` | Recursos de colecciones |
+| `mobile/app/android/src/test/`, `src/androidTest/` | Pruebas de colecciones, mapper, SQL y migración |
+| `docs/adr/ADR-0009-colecciones-y-volumenes.md` | ADR nuevo |
+| `docs/DECISIONS.md`, `docs/DATA_MODEL.md`, `docs/JSON_FORMAT.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/TESTING.md`, `docs/BUILD.md` | Estado real de la ampliación |
+| `README.md`, `docs/SEGUIMIENTO.md` | Estado del proyecto y este registro |
+
+### Comprobaciones ejecutadas
+
+Todos los comandos se ejecutaron desde `mobile/`.
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas de dominio y contrato | `.\gradlew.bat :app:shared:test` | 84 pruebas, 0 fallos |
+| Pruebas unitarias Android | `.\gradlew.bat :app:android:testDebugUnitTest` | 16 pruebas, 0 fallos |
+| Compilación del APK de test | `.\gradlew.bat :app:android:assembleDebugAndroidTest` | Correcto |
+| Pruebas instrumentadas | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 21 pruebas en AVD `Medium_Phone_API_37.0`, 0 fallos |
+| Lint | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
+
+Desglose JVM: `JsonSchemaValidationTest` 7, `LibraryJsonTest` 13, `CollectionProgressTest` 4, `PublicationSearchTextTest` 4, `SearchNormalizerTest` 7, `PublicationServiceTest` 12, `IdentifiersTest` 6, `LibraryValidatorTest` 5, `PublicationValidatorTest` 26.
+
+Desglose Android: `BuildConfigurationTest` 2, `PublicationMapperTest` 7 y `PublicationQuerySqlTest` 7.
+
+Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `PublicationDaoTest` 7, `LibraryScreenTest` 4, `PublicationDetailScreenTest` 3 y `PublicationEditScreenTest` 4.
+
+### Problemas encontrados y resoluciones
+
+| Problema | Resolución |
+|---|---|
+| El test de migración usaba `arrayOf` sin tipo y no compilaba | Se cambió a `arrayOf<Any?>` |
+| Se habían sobrescrito tres pruebas existentes de `PublicationMapperTest` | Se restauraron y se añadieron las pruebas de colecciones |
+| Lint marcaba `ModifierParameter` en el detalle | `modifier` se movió al primer parámetro opcional |
+| Lint marcaba `PluralsCandidate` en dos textos con varias cantidades | Se justificó con `tools:ignore="PluralsCandidate"` |
+| Aviso de compilación por el nombre del parámetro de `Migration.migrate` | Se renombró el parámetro a `db` |
+
+### Limitaciones conocidas
+
+- No existe sincronización con Google Drive ni autenticación.
+- No existe proyecto web; `web/` solo contiene documentación.
+- No hay prueba automatizada de paridad de claves entre inglés y español.
+- La portada se edita como URL y se persiste, pero no se renderiza como imagen.
+- Los campos personalizados se conservan y se muestran en el detalle, pero no se editan desde el formulario.
+- La búsqueda no aplica tokenización lingüística avanzada.
+- El AVD utilizado es API 37; la aplicación compila contra API 36 con `minSdk 26`.
+- La compartición de `appDataFolder` entre Android y web sigue sin validar.
+- La ampliación está pendiente de aprobación y no se ha fusionado en `main`.
+
+### Git
+
+- Rama de trabajo: `app/Modelo-Colecciones`, creada desde la punta local de `app/Fase-2-Persistencia-Room` (`0ae3f6e`).
+- Commit local de código: `6c2aa38 feat(android): add collections, volumes and physical/digital formats`.
+- Commit local de documentación: `ba8c8e2 docs: document collections model and Phase 2b results`.
+- Rama publicada en `origin` el 2026-12-13 tras autorización explícita e individual del usuario. El `push` creó `origin/app/Modelo-Colecciones` en `ba8c8e2` y estableció su upstream.
+- `main` permanece en `c98f879`; no se ha fusionado nada.
+- Cualquier `push` posterior o merge a `main` requiere una nueva autorización explícita e individual.
+
+### Pendiente
+
+- Revisión y aprobación explícita de la ampliación por parte del usuario.
+- No iniciar la Fase 3 hasta la aprobación.
+- Merge a `main` solo con autorización individual.
+
+---
+
+## 2026-12-14 — Ampliación 2b: alta masiva y ordenación de volúmenes
+
+**Estado:** Mejoras de UX implementadas y verificadas en la rama `app/Modelo-Colecciones`. Pendiente de revisión y aprobación antes de iniciar la Fase 3. No hay push ni merge.
+
+### Trabajo realizado
+
+- Se añadió `PublicationUnitOrder` en `:app:shared` para ordenar unidades de forma canónica: `MAIN` numéricos primero, `MAIN` no numéricos después y `EXTRA` al final por texto (comparación principal sin distinguir mayúsculas/minúsculas).
+- Se añadió `UnitFormOrdering` en Android para reutilizar la misma regla en el formulario y generar etiquetas consecutivas.
+- El formulario de colecciones permite añadir varios volúmenes principales de una vez mediante un diálogo con cantidad (1–500), numerándolos desde el siguiente volumen principal disponible.
+- La cabecera de cada unidad en el editor muestra la etiqueta real (`label`) en lugar del índice de la lista.
+- El editor y el detalle muestran las unidades ordenadas con la regla canónica.
+- Se añadieron cadenas en inglés y español para la alta masiva.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/PublicationUnitOrder.kt` | Orden canónico de unidades |
+| `mobile/app/shared/src/test/kotlin/com/yukiteka/shared/model/PublicationUnitOrderTest.kt` | Pruebas del orden |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/edit/UnitFormOrdering.kt` | Alta masiva y orden en formulario |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/ui/edit/UnitFormOrderingTest.kt` | Pruebas de alta masiva/orden |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/edit/PublicationEditScreen.kt` | Diálogo de alta masiva, orden y cabecera por `label` |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/detail/PublicationDetailScreen.kt` | Orden de unidades en detalle |
+| `mobile/app/android/src/main/res/values/strings.xml` | Textos de alta masiva y etiqueta |
+| `mobile/app/android/src/main/res/values-es/strings.xml` | Equivalentes en español |
+| `mobile/app/android/src/androidTest/kotlin/com/yukiteka/android/ui/edit/PublicationEditScreenTest.kt` | Cobertura de cabecera por etiqueta y acción de alta masiva |
+| `docs/TESTING.md` | Totales y casos cubiertos actualizados |
+| `README.md` | Estado actual actualizado |
+| `docs/SEGUIMIENTO.md` | Este registro |
+
+### Comprobaciones ejecutadas
+
+Todos los comandos se ejecutaron desde `mobile/`.
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas de dominio y contrato | `.\gradlew.bat :app:shared:test` | 87 pruebas, 0 fallos |
+| Pruebas unitarias Android | `.\gradlew.bat :app:android:testDebugUnitTest` | 21 pruebas, 0 fallos |
+| Pruebas instrumentadas | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 23 pruebas en AVD `Medium_Phone_API_37.0`, 0 fallos |
+| Lint | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
+
+Desglose JVM: `JsonSchemaValidationTest` 7, `LibraryJsonTest` 13, `CollectionProgressTest` 4, `PublicationUnitOrderTest` 3, `PublicationSearchTextTest` 4, `SearchNormalizerTest` 7, `PublicationServiceTest` 12, `IdentifiersTest` 6, `LibraryValidatorTest` 5, `PublicationValidatorTest` 26.
+
+Desglose Android: `BuildConfigurationTest` 2, `PublicationMapperTest` 7, `PublicationQuerySqlTest` 7 y `UnitFormOrderingTest` 5.
+
+Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `PublicationDaoTest` 7, `LibraryScreenTest` 4, `PublicationDetailScreenTest` 3 y `PublicationEditScreenTest` 6.
+
+### Problemas encontrados y resoluciones
+
+| Problema | Resolución |
+|---|---|
+| La prueba instrumentada de alta masiva era frágil al interactuar con el diálogo en Compose | Se mantuvo la lógica cubierta por pruebas JVM (`UnitFormOrderingTest`) y se dejó una prueba instrumentada que verifica la presencia de la acción de alta masiva en colecciones |
+
+### Limitaciones conocidas
+
+- No existe sincronización con Google Drive ni autenticación.
+- No existe proyecto web; `web/` solo contiene documentación.
+- No hay prueba automatizada de paridad de claves entre inglés y español.
+- La portada se edita como URL y se persiste, pero no se renderiza como imagen.
+- Los campos personalizados se conservan y se muestran en el detalle, pero no se editan desde el formulario.
+- La búsqueda no aplica tokenización lingüística avanzada.
+- Las unidades se ordenan en la UI; el orden almacenado no se reescribe automáticamente hasta que se guarda la colección.
+- La prueba de interfaz de alta masiva comprueba la acción visible; el flujo completo del diálogo queda cubierto por lógica JVM.
+
+### Pendiente
+
+- Revisión y aprobación explícita de la ampliación por parte del usuario.
+- No iniciar la Fase 3 hasta la aprobación.
+- Merge a `main` solo con autorización individual.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown

@@ -54,6 +54,19 @@ internal data class PublicationDto(
     val lastModifiedBy: String? = null,
     val deletedAt: String? = null,
     val conflictOf: String? = null,
+    val kind: String,
+    val totalPublished: Int? = null,
+    val units: List<PublicationUnitDto>? = null,
+    val collectionId: String? = null,
+)
+
+@Serializable
+internal data class PublicationUnitDto(
+    val label: String,
+    val type: String = "MAIN",
+    val owned: Boolean = true,
+    val formats: List<String> = emptyList(),
+    val status: String = "UNREAD",
 )
 
 @Serializable

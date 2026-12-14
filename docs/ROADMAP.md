@@ -1,6 +1,6 @@
 # Roadmap de YukiTeka
 
-> **Estado:** Fase 0 aprobada el 2026-12-11. Fase 1 en revisión. Las fases 2–9 están planificadas y no implementadas. Cada fase requiere la aprobación del usuario antes de comenzar la siguiente.
+> **Estado:** Fase 0 aprobada el 2026-12-11 y Fase 1 aprobada el 2026-12-12. Fase 2 en revisión. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones` y pendiente de aprobación antes de la Fase 3. Las fases 3–9 están planificadas y no implementadas. Cada fase requiere la aprobación del usuario antes de comenzar la siguiente.
 
 ## 1. Reglas del roadmap
 
@@ -15,8 +15,9 @@
 | Fase | Nombre | Estado |
 |---|---|---|
 | 0 | Análisis, arquitectura y documentación | Aprobada |
-| 1 | Estructura Android, dominio y contrato JSON | En revisión |
-| 2 | Persistencia local Room y CRUD | Planificada |
+| 1 | Estructura Android, dominio y contrato JSON | Aprobada |
+| 2 | Persistencia local Room y CRUD | En revisión |
+| 2b | Ampliación: colecciones, volúmenes y formatos | En revisión |
 | 3 | Autenticación Google y sincronización Drive | Planificada |
 | 4 | Funcionalidades completas Android | Planificada |
 | 5 | Publicación y AdMob | Planificada |
@@ -120,7 +121,7 @@
 | Sin Drive, Room ni AdMob | Dependencias revisadas | Cumplido |
 | `web/` solo documentación | `web/README.md` | Cumplido |
 | Pruebas y build ejecutados | 42 JVM + 2 unitarias + 2 instrumentadas; lint 0 errores | Cumplido |
-| Aprobación del usuario | Pendiente | Pendiente |
+| Aprobación del usuario | Aprobada el 2026-12-12 | Cumplido |
 
 El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO.md`.
 
@@ -130,17 +131,20 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 
 **Objetivo:** biblioteca local funcional sin sincronización.
 
-### Tareas previstas
+### Tareas
 
-- Entidades Room alineadas con el modelo.
-- DAOs y consultas.
-- Migraciones y exportación de esquema.
-- Repositorios locales.
-- CRUD de publicaciones.
-- Búsqueda, filtros y ordenación.
-- Formularios con validación.
-- Datos de demostración solo en `debug`.
-- Pruebas de persistencia y migración.
+| ID | Tarea | Prioridad | Depende de | Salida |
+|---|---|---|---|---|
+| F2-01 | Definir entidades Room alineadas con el modelo | P0 | Fase 1 | `PublicationEntity` |
+| F2-02 | Implementar DAO y consultas parametrizadas | P0 | F2-01 | `PublicationDao`, `PublicationQuerySql` |
+| F2-03 | Exportar el esquema y fijar la versión 1 | P0 | F2-01 | `schemas/…/1.json` |
+| F2-04 | Implementar el repositorio local | P0 | F2-02 | `RoomPublicationRepository` |
+| F2-05 | Implementar casos de uso y validación | P0 | Fase 1 | `PublicationService`, `PublicationFactory` |
+| F2-06 | CRUD con borrado lógico | P0 | F2-04, F2-05 | Crear, editar, consultar y borrar |
+| F2-07 | Búsqueda, filtros y ordenación | P0 | F2-02 | `SearchNormalizer`, `PublicationQuery` |
+| F2-08 | Navegación y pantallas Compose | P0 | F2-06, F2-07 | Lista, detalle y formulario |
+| F2-09 | Datos de demostración solo en `debug` | P1 | F2-06 | `DebugSeed` |
+| F2-10 | Pruebas y documentación de la fase | P0 | F2-01 a F2-09 | Resultados reales |
 
 ### Criterios de aceptación
 
@@ -150,9 +154,75 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 - Las migraciones están probadas.
 - No hay sincronización todavía.
 
+### Resultado de la ejecución (2026-12-12)
+
+| Criterio | Evidencia | Estado |
+|---|---|---|
+| Crear, leer, editar y borrar | `PublicationService`, formularios y borrado lógico con confirmación; pruebas de servicio y DAO | Cumplido |
+| Persistencia tras reiniciar | `DatabasePersistenceTest` cierra y reabre la base de datos y recupera la publicación | Cumplido |
+| Búsqueda con Unicode | `SearchNormalizerTest`, `PublicationSearchTextTest` y `PublicationDaoTest` con español, japonés y cirílico | Cumplido |
+| Migraciones probadas | `DatabaseSchemaTest` valida la creación del esquema v1 exportado con `MigrationTestHelper`; todavía no existe una migración histórica | Parcial, justificado |
+| Sin sincronización | No hay dependencias ni código de Google Drive | Cumplido |
+| Pruebas y build ejecutados | 59 JVM + 13 unitarias Android + 20 instrumentadas; lint 0 errores y 2 avisos intencionados; `assembleDebug` correcto | Cumplido |
+| Aprobación del usuario | Pendiente | Pendiente |
+
+La prueba de esquema v1 es honesta: en la entrega de la Fase 2 no se presentó como una migración. La primera migración real (`1 → 2`) se añadió en la ampliación 2b. El detalle de comandos y resultados está en `docs/BUILD.md`, `docs/TESTING.md` y `docs/SEGUIMIENTO.md`.
+
+> **Nota de dependencias:** `navigation-compose 2.10.2` exige `compileSdk 37`. Para mantener el baseline aprobado de API 36 se fijó `navigation-compose 2.9.8` (D-035).
+
 ---
 
-## 6. Fase 3 — Autenticación Google y sincronización Drive
+## 6. Ampliación 2b — Colecciones, volúmenes y formatos físico/digital
+
+**Objetivo:** ampliar el modelo antes de la Fase 3 para cubrir colecciones, volúmenes y formatos, sin romper las bibliotecas existentes. Se implementa en la rama `app/Modelo-Colecciones` y requiere aprobación antes de fusionarse.
+
+### Alcance
+
+- Un mismo libro en varios idiomas y un mismo manga en distintas ediciones o formatos son registros separados, mostrados como tarjetas distintas.
+- Una revista o colección es un único registro con total publicado editable y volúmenes que el usuario tiene o le faltan.
+- El formato físico/digital, la propiedad y el estado de lectura se guardan por volumen.
+- El estado general de una colección se deriva de sus volúmenes y puede aplicarse de forma masiva desde la colección.
+- Especiales, guías y números dobles pueden ser una fila `EXTRA` dentro de la colección o una publicación separada con `collectionId`, según elija el usuario.
+
+### Tareas
+
+| ID | Tarea | Prioridad | Depende de | Salida |
+|---|---|---|---|---|
+| F2b-01 | Ampliar el dominio con `PublicationKind`, `PublicationUnit` y `CollectionProgress` | P0 | Fase 2 | Modelo en `:app:shared` |
+| F2b-02 | Normalizar unidades y derivar el estado en `PublicationFactory` | P0 | F2b-01 | Creación y edición coherentes |
+| F2b-03 | Validar colecciones, unidades y referencias `collectionId` | P0 | F2b-01 | `PublicationValidator`, `LibraryValidator` |
+| F2b-04 | Ampliar el contrato JSON a versión 2 | P0 | F2b-03 | `Dtos`, `DtoMappers`, esquema v2 y ejemplo |
+| F2b-05 | Migrar Room a versión 2 con migración real | P0 | F2b-04 | `MIGRATION_1_2`, esquema `2.json` |
+| F2b-06 | Editor de unidades, estado masivo y selector de colección en la UI | P0 | F2b-02 | Formulario y detalle |
+| F2b-07 | Pruebas JVM, unitarias, instrumentadas y de migración | P0 | F2b-01 a F2b-06 | Resultados reales |
+| F2b-08 | Documentación y ADR | P0 | F2b-07 | `ADR-0009`, documentos actualizados |
+
+### Criterios de aceptación
+
+- Las publicaciones sueltas existentes siguen funcionando como antes.
+- Las colecciones muestran progreso, volúmenes faltantes y estado derivado coherente.
+- El formato físico/digital y el estado se gestionan por volumen.
+- La migración `1 → 2` conserva las filas existentes.
+- El contrato JSON v2 se valida contra el esquema con el ejemplo ampliado.
+- Documentación actualizada y aprobación del usuario pendiente.
+
+### Resultado de la ejecución (2026-12-13)
+
+| Criterio | Evidencia | Estado |
+|---|---|---|
+| Publicaciones sueltas existentes | `kind` por defecto `SINGLE`; migración conserva filas | Cumplido |
+| Colecciones con progreso y estado derivado | `CollectionProgress`, `PublicationFactory`, pruebas de dominio y UI | Cumplido |
+| Formato y estado por volumen | `PublicationUnit`, `setUnitStatus` y `setUnitOwnership` | Cumplido |
+| Migración `1 → 2` | `DatabaseSchemaTest` con `MigrationTestHelper` | Cumplido |
+| Contrato JSON v2 validado | Esquema v2 y ejemplo de 7 publicaciones | Cumplido |
+| Pruebas y build ejecutados | 84 JVM + 16 unitarias Android + 21 instrumentadas; lint 0 errores; `assembleDebug` correcto | Cumplido |
+| Aprobación del usuario | Pendiente | Pendiente |
+
+El detalle de decisiones está en `docs/adr/ADR-0009-colecciones-y-volumenes.md` y en `docs/DECISIONS.md` (D-036 a D-042).
+
+---
+
+## 7. Fase 3 — Autenticación Google y sincronización Drive
 
 **Objetivo:** sincronizar la biblioteca entre dispositivos Android mediante `appDataFolder`.
 
@@ -181,7 +251,7 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 
 ---
 
-## 7. Fase 4 — Funcionalidades completas Android
+## 8. Fase 4 — Funcionalidades completas Android
 
 **Objetivo:** completar la experiencia de biblioteca.
 
@@ -207,7 +277,7 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 
 ---
 
-## 8. Fase 5 — Publicación y AdMob
+## 9. Fase 5 — Publicación y AdMob
 
 **Objetivo:** preparar la publicación en Google Play y la publicidad.
 
@@ -234,7 +304,7 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 
 ---
 
-## 9. Fase 6 — Aplicación web
+## 10. Fase 6 — Aplicación web
 
 **Objetivo:** cliente web con funcionalidades equivalentes.
 
@@ -259,7 +329,7 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 
 ---
 
-## 10. Fase 7 — Docker y distribución web
+## 11. Fase 7 — Docker y distribución web
 
 **Objetivo:** distribuir la web de forma reproducible.
 
@@ -281,7 +351,7 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 
 ---
 
-## 11. Fase 8 — APIs bibliográficas externas
+## 12. Fase 8 — APIs bibliográficas externas
 
 **Objetivo:** facilitar la introducción de datos bibliográficos.
 
@@ -303,7 +373,7 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 
 ---
 
-## 12. Fase 9 — Estabilización y mejoras
+## 13. Fase 9 — Estabilización y mejoras
 
 **Objetivo:** pulir y preparar el mantenimiento.
 
@@ -326,7 +396,7 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 
 ---
 
-## 13. Riesgos transversales
+## 14. Riesgos transversales
 
 | Riesgo | Fase | Mitigación |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-> **Estado:** Fase 1 en revisión. Existe proyecto Gradle y pruebas JVM, unitarias Android e instrumentadas ejecutadas. No hay persistencia, autenticación ni sincronización.
+> **Estado:** Fase 1 aprobada y Fase 2 en revisión. Existen pruebas JVM, unitarias Android e instrumentadas sobre dominio, contrato JSON y persistencia Room. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. No hay autenticación ni sincronización.
 
 ## 1. Principios
 
@@ -96,11 +96,82 @@ Pendiente para fases posteriores:
 
 ### Fase 2
 
-- Room: DAOs, consultas, ordenación y filtros.
-- Migraciones.
-- CRUD completo.
-- Búsqueda Unicode.
-- Persistencia tras reinicio.
+Ejecutado realmente el 2026-12-12:
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Normalización de búsqueda | `SearchNormalizerTest` | 7 pruebas, 0 fallos |
+| Texto derivado de búsqueda | `PublicationSearchTextTest` | 3 pruebas, 0 fallos |
+| Casos de uso y validación | `PublicationServiceTest` | 7 pruebas, 0 fallos |
+| Mapper entidad/dominio | `PublicationMapperTest` | 5 pruebas, 0 fallos |
+| SQL de búsqueda, filtros y orden | `PublicationQuerySqlTest` | 6 pruebas, 0 fallos |
+| DAO con base en memoria | `PublicationDaoTest` en AVD | 7 pruebas, 0 fallos |
+| Persistencia tras cerrar y reabrir | `DatabasePersistenceTest` en AVD | 1 prueba, 0 fallos |
+| Esquema v1 exportado | `DatabaseSchemaTest` con `MigrationTestHelper` | 1 prueba, 0 fallos |
+| Lista Compose | `LibraryScreenTest` en AVD | 4 pruebas, 0 fallos |
+| Detalle Compose | `PublicationDetailScreenTest` en AVD | 3 pruebas, 0 fallos |
+| Formulario Compose | `PublicationEditScreenTest` en AVD | 4 pruebas, 0 fallos |
+| Lint | `:app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `:app:android:assembleDebug` | APK generado |
+
+Total: 59 pruebas JVM de `:app:shared`, 13 pruebas unitarias Android y 20 pruebas instrumentadas.
+
+Casos cubiertos:
+
+- Crear, consultar, actualizar y borrar lógicamente publicaciones.
+- Persistencia real tras cerrar y reabrir la base de datos.
+- Búsqueda con mayúsculas, diacríticos latinos y textos en español, japonés y cirílico.
+- Filtros por tipo y estado, y orden por título, actualización, creación, valoración y fecha de publicación.
+- Las publicaciones borradas se ocultan por defecto y se conservan como tombstones.
+- La validación del formulario muestra errores por campo.
+- La lista muestra el estado vacío, el estado sin resultados y el botón para limpiar filtros.
+- El detalle muestra datos bibliográficos y personales, y el borrado exige confirmación.
+- El formulario muestra errores de carga y de guardado, y permite reintentar.
+
+Nota sobre migraciones: la Fase 2 solo tenía la versión 1 del esquema. `DatabaseSchemaTest` validaba que el JSON exportado creaba la tabla y los índices esperados; no se presentó como una migración histórica. La ampliación 2b añadió la versión 2 y la primera migración real.
+
+Pendiente para fases posteriores:
+
+- Pruebas de sincronización con remoto falso (Fase 3).
+- Pruebas de importación y exportación completas (Fase 4).
+- Pruebas E2E de la web (Fase 6).
+
+### Ampliación 2b — Colecciones, volúmenes y formatos
+
+Ejecutado realmente el 2026-12-13 en la rama `app/Modelo-Colecciones` (base de colecciones) y actualizado el 2026-12-14 con mejoras de UX de volúmenes:
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Progreso, faltantes y resumen de estado | `CollectionProgressTest` | 4 pruebas, 0 fallos |
+| Orden canónico de unidades | `PublicationUnitOrderTest` | 3 pruebas, 0 fallos |
+| Validación de colecciones y unidades | `PublicationValidatorTest` | 26 pruebas, 0 fallos |
+| Servicio con estado y propiedad por unidad | `PublicationServiceTest` | 12 pruebas, 0 fallos |
+| Referencias `collectionId` | `LibraryValidatorTest` | 5 pruebas, 0 fallos |
+| Contrato JSON v2 y ejemplo ampliado | `JsonSchemaValidationTest` | 7 pruebas, 0 fallos |
+| Round-trip de colecciones y especiales | `LibraryJsonTest` | 13 pruebas, 0 fallos |
+| Búsqueda por etiquetas de unidades | `PublicationSearchTextTest` | 4 pruebas, 0 fallos |
+| Mapper con unidades y `collectionId` | `PublicationMapperTest` | 7 pruebas, 0 fallos |
+| SQL con filtro de colección | `PublicationQuerySqlTest` | 7 pruebas, 0 fallos |
+| Alta masiva y orden de unidades en formulario | `UnitFormOrderingTest` | 5 pruebas, 0 fallos |
+| Esquema v2 y migración `1 → 2` | `DatabaseSchemaTest` con `MigrationTestHelper` | 2 pruebas, 0 fallos |
+| UI de colección y selector | `PublicationEditScreenTest`, `PublicationDetailScreenTest`, `LibraryScreenTest` | 13 pruebas, 0 fallos |
+| Lint | `:app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `:app:android:assembleDebug` | APK generado |
+
+Total real: 87 pruebas JVM de `:app:shared`, 21 pruebas unitarias Android y 23 pruebas instrumentadas, todas en verde (0 fallos, 0 omitidas).
+
+Casos cubiertos:
+
+- Un `SINGLE` no puede declarar unidades ni total; una `COLLECTION` no puede tener `collectionId`.
+- Los `EXTRA` no cuentan para el total y las etiquetas de unidades son únicas.
+- El resumen de estado respeta la prioridad cerrada y la validación lo exige.
+- Los faltantes se derivan del total y de los `MAIN` numéricos.
+- Un especial separado conserva su `collectionId` en dominio, JSON y Room.
+- La migración `1 → 2` conserva las filas existentes como publicaciones sueltas y añade `kind`, `totalPublished`, `unitsJson` y `collectionId`.
+- La UI permite elegir tipo, editar unidades, aplicar estado masivo y seleccionar la colección de un especial.
+- El formulario permite añadir varios volúmenes principales de una vez y numera consecutivamente desde el siguiente número disponible.
+- La cabecera de cada unidad muestra la etiqueta (`label`) introducida por el usuario.
+- Las unidades se muestran ordenadas: `MAIN` numéricos primero y `EXTRA` después por texto (sin distinción de mayúsculas/minúsculas en la comparación principal).
 
 ### Fase 3
 
@@ -180,7 +251,7 @@ docker compose build
 docker compose up -d
 ```
 
-Estos comandos se han ejecutado en la Fase 1 sobre Windows, con `JAVA_HOME` apuntando a JDK 17. Los resultados están en `docs/SEGUIMIENTO.md` y en `docs/BUILD.md`.
+Estos comandos se han ejecutado en las Fases 1 y 2 y en la ampliación 2b sobre Windows, con `JAVA_HOME` apuntando a JDK 17. Los resultados están en `docs/SEGUIMIENTO.md` y en `docs/BUILD.md`.
 
 ## 7. Criterios de aceptación de pruebas
 
@@ -228,9 +299,9 @@ Se ejecutarán contra un remoto falso y cubrirán:
 
 ## 11. Limitaciones actuales
 
-- No existe persistencia local ni CRUD.
-- No existe autenticación ni sincronización.
+- Existe persistencia Room y CRUD local; no existe autenticación ni sincronización.
 - No existe proyecto web.
 - No hay pruebas de sincronización porque el motor no existe.
-- No hay pruebas de migraciones porque Room no se ha incorporado.
+- La migración histórica `1 → 2` está cubierta; no hay migraciones anteriores.
+- No hay prueba automatizada de paridad de claves entre `values/` y `values-es/`; la revisión es manual.
 - El AVD utilizado es API 37; la aplicación compila contra API 36 y tiene `minSdk 26`.

@@ -1,9 +1,12 @@
 package com.yukiteka.shared.validation
 
+import com.yukiteka.shared.model.CollectionProgress
 import com.yukiteka.shared.model.Cover
 import com.yukiteka.shared.model.CoverKind
 import com.yukiteka.shared.model.PartialDate
 import com.yukiteka.shared.model.Publication
+import com.yukiteka.shared.model.PublicationKind
+import com.yukiteka.shared.model.UnitType
 import java.net.URI
 import java.time.YearMonth
 
@@ -165,7 +168,108 @@ object PublicationValidator {
             }
         }
 
+        publication.collectionId?.let {
+            if (!Identifiers.isValidUuid(it)) {
+                collector.invalidFormat("collectionId", "Collection reference must be a lowercase UUID.")
+            } else if (it == publication.id) {
+                collector.invalidRelation("collectionId", "A publication cannot belong to itself.")
+            }
+        }
+
+        validateCollection(publication, collector)
+
         return collector.issues
+    }
+
+    /**
+     * Validates the collection shape.
+     *
+     * Standalone publications cannot carry units or a published total.
+     * Collections cannot belong to another collection, numbered main units must
+     * fit the published total, and the stored summary status must match the
+     * states of the units.
+     */
+    private fun validateCollection(publication: Publication, collector: IssueCollector) {
+        publication.totalPublished?.let {
+            if (it < 1) {
+                collector.outOfRange("totalPublished", "Published total must be greater than zero.")
+            }
+        }
+
+        when (publication.kind) {
+            PublicationKind.SINGLE -> {
+                if (publication.totalPublished != null) {
+                    collector.invalidRelation(
+                        "totalPublished",
+                        "Standalone publications cannot define a published total.",
+                    )
+                }
+                if (publication.units.isNotEmpty()) {
+                    collector.invalidRelation(
+                        "units",
+                        "Standalone publications cannot define units.",
+                    )
+                }
+            }
+
+            PublicationKind.COLLECTION -> {
+                if (publication.collectionId != null) {
+                    collector.invalidRelation(
+                        "collectionId",
+                        "A collection cannot belong to another collection.",
+                    )
+                }
+                publication.units.forEachIndexed { index, unit ->
+                    val field = "units[$index]"
+                    when {
+                        unit.label.isBlank() ->
+                            collector.required("$field.label", "Unit label is required.")
+                        unit.label.length > 64 ->
+                            collector.tooLong("$field.label", "Unit label must not exceed 64 characters.")
+                    }
+                    if (unit.owned && unit.formats.isEmpty()) {
+                        collector.required(
+                            "$field.formats",
+                            "An owned unit must declare at least one format.",
+                        )
+                    }
+                    if (!unit.owned && unit.formats.isNotEmpty()) {
+                        collector.invalidRelation(
+                            "$field.formats",
+                            "An unowned unit cannot declare owned formats.",
+                        )
+                    }
+                    if (unit.type == UnitType.MAIN && publication.totalPublished != null) {
+                        val number = unit.label.trim().toIntOrNull()
+                        when {
+                            number == null || number < 1 -> collector.invalidFormat(
+                                "$field.label",
+                                "Main units require a positive number when a published total is set.",
+                            )
+                            number > publication.totalPublished ->
+                                collector.outOfRange(
+                                    "$field.label",
+                                    "Unit label exceeds the published total.",
+                                )
+                        }
+                    }
+                }
+                publication.units
+                    .groupBy { it.label.trim() }
+                    .filterValues { it.size > 1 }
+                    .keys
+                    .forEach { label ->
+                        collector.duplicate("units", "Unit label '$label' is duplicated.")
+                    }
+                val summary = CollectionProgress.summaryStatus(publication.units)
+                if (publication.status != summary) {
+                    collector.invalidRelation(
+                        "status",
+                        "Collection status must match the summary of its units.",
+                    )
+                }
+            }
+        }
     }
 
     private fun validatePartialDate(date: PartialDate, collector: IssueCollector) {

@@ -1,6 +1,6 @@
 # Arquitectura de YukiTeka
 
-> **Estado:** Fase 1 en revisión. Existe la estructura Gradle, el dominio compartido, el contrato JSON serializable y una aplicación Android mínima con Compose. No hay persistencia, autenticación ni sincronización. Las secciones que describen esas piezas indican en qué fase se implementarán.
+> **Estado:** Fase 1 aprobada y Fase 2 en revisión. Existe la estructura Gradle, el dominio compartido, el contrato JSON serializable, la persistencia local Room y el CRUD con navegación Compose. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. No hay autenticación ni sincronización. Las secciones que describen esas piezas indican en qué fase se implementarán.
 
 ## 1. Contexto y objetivos
 
@@ -81,7 +81,7 @@ YukiTeka/
 La raíz Gradle está en `mobile/`, separada de `web/`. Los módulos son:
 
 - `:app:shared`: Kotlin/JVM puro. Contiene modelos de dominio, validaciones, normalización, consultas y DTOs del formato JSON. No depende de Android.
-- `:app:android`: aplicación Android con Compose, temas, navegación, persistencia Room y adaptadores de sincronización. En la Fase 1 solo incluye la pantalla placeholder, el tema y las pruebas.
+- `:app:android`: aplicación Android con Compose, navegación, persistencia Room, repositorios locales y pantallas de lista, detalle y edición.
 
 Los comandos de Gradle se ejecutan desde `mobile/`.
 
@@ -103,6 +103,7 @@ La presentación no accede directamente a Room ni a Google Drive.
 ### 5.2. Dominio
 
 - Modelos de publicación, autores, portada, estados de lectura y metadatos.
+- Colecciones y volúmenes: `PublicationKind`, `PublicationUnit`, progreso derivado y resumen de estado.
 - Reglas de validación.
 - Consultas, filtros y ordenación.
 - Casos de uso.
@@ -113,13 +114,15 @@ El dominio no depende de Android ni de Google.
 
 ### 5.3. Datos
 
-Pendiente de la Fase 2:
+Implementado en la Fase 2:
 
 - Entidades Room y DAOs.
 - Mappers entre entidades, dominio y DTOs JSON.
 - Repositorios locales.
 - Búsqueda y ordenación.
 - Datos de prueba exclusivos de `debug`.
+
+La presentación no conoce la base de datos: depende de las interfaces de repositorio y de los casos de uso del dominio.
 
 ### 5.4. Sincronización
 
@@ -150,10 +153,27 @@ La publicidad se implementará en la Fase 5 y no contaminará el dominio.
 | `com.yukiteka.shared.repository` | Interfaces `PublicationRepository` y `LibraryRepository`, sin implementación |
 | `com.yukiteka.shared.sync` | Interfaz `SyncService` y errores tipados, sin implementación |
 | `com.yukiteka.shared.auth` | Interfaz `AuthService` y modelos de cuenta, sin implementación |
-| `com.yukiteka.android` | `MainActivity`, tema Compose y pantalla placeholder |
+| `com.yukiteka.android` | `MainActivity` y tema Compose; la pantalla placeholder de la Fase 1 se sustituyó en la Fase 2 |
 | `com.yukiteka.android.ui` | Interfaz mínima con recursos en inglés y español |
 
 Las interfaces de repositorio, sincronización y autenticación existen para fijar los límites entre capas. No tienen implementaciones ficticias ni devuelven datos simulados.
+
+### 5.7. Implementado en la Fase 2
+
+| Paquete | Contenido |
+|---|---|
+| `com.yukiteka.shared.model` | `PublicationDraft` como modelo editable separado de la entidad persistida; `PublicationKind`, `PublicationUnit` y `CollectionProgress` para colecciones |
+| `com.yukiteka.shared.search` | `SearchNormalizer` y `PublicationSearchText` para índices derivados |
+| `com.yukiteka.shared.query` | `PublicationQuery` (incluye `collectionId`) y `PublicationSort` |
+| `com.yukiteka.shared.service` | `PublicationService` (con estado y propiedad por unidad), `PublicationFactory` y `PublicationValidationException` |
+| `com.yukiteka.shared.repository` | `observe`, `observeById`, `findById` y `save` en la interfaz de publicaciones |
+| `com.yukiteka.android.data.local` | `PublicationEntity`, `PublicationDao` y `YukiTekaDatabase` |
+| `com.yukiteka.android.data` | `PublicationMapper`, `PublicationQuerySql` y `RoomPublicationRepository` |
+| `com.yukiteka.android` | `YukiTekaApplication` y `AppContainer` para composición manual de dependencias |
+| `com.yukiteka.android.ui` | `YukiTekaNavHost`, pantallas de lista, detalle y edición con sus ViewModels |
+| `com.yukiteka.android.debug` | `DebugSeed` y `DebugYukiTekaApplication`, solo en la variante `debug` |
+
+El CRUD es local. La sincronización con Google Drive se implementará en la Fase 3; hasta entonces no hay llamadas remotas ni datos simulados en producción.
 
 ## 6. Baseline Android
 
@@ -169,6 +189,9 @@ Las interfaces de repositorio, sincronización y autenticación existen para fij
 | Gradle | 9.6.1 |
 | Kotlin | 2.4.21 |
 | Compose BOM | 2026.06.01 (ajustado; ver ADR-0002 y D-029) |
+| Navigation Compose | 2.9.8 (fijado por `compileSdk 36`; ver D-035) |
+| Room | 2.8.5 |
+| KSP | 2.3.15 |
 | Build Tools | 36.0.0, seleccionada por AGP |
 
 Notas:
@@ -206,16 +229,19 @@ Room (cambios pendientes)
 
 ## 8. Persistencia local
 
-Android usará Room. La base de datos incluirá desde la primera versión los campos necesarios para sincronización, evitando migraciones innecesarias:
+Android usa Room 2.8.5 con KSP. La base de datos `yukiteka.db` contiene la tabla `publications`:
 
-- `id`
-- `revision`
-- `updatedAt`
-- `lastModifiedBy`
-- `deletedAt`
-- `createdAt`
+- Columnas reales para los campos consultables y de ordenación.
+- `authorsJson`, `tagsJson`, `customFieldsJson`, `coverJson` y `unitsJson` para colecciones y objetos anidados.
+- `searchText` normalizado para búsqueda y `titleSort` para orden alfabético. El texto original se conserva intacto.
+- Timestamps en texto RFC3339 y columnas `createdAtMillis`, `updatedAtMillis` y `deletedAtMillis` derivadas para ordenar.
+- Metadatos de sincronización desde la versión 1: `revision`, `lastModifiedBy`, `deletedAt` y `conflictOf`.
+- Campos de colecciones: `kind`, `totalPublished` y `collectionId`.
+- Índices en `updatedAtMillis`, `createdAtMillis`, `titleSort`, `type`, `status`, `deletedAtMillis`, `kind` y `collectionId`.
 
-Se exportará el esquema de Room y se mantendrán migraciones probadas.
+Las escrituras pasan por `PublicationService`, que valida, asigna identidad, revisión y timestamps monotónicos. En una colección, `PublicationFactory` normaliza las unidades y deriva el estado general; el repositorio solo persiste registros ya validados. El borrado es lógico: el registro se conserva como tombstone y la consulta aplica `deletedAt IS NULL` salvo que se soliciten borrados.
+
+El esquema se exporta a `mobile/app/android/schemas/com.yukiteka.android.data.local.YukiTekaDatabase/` en `1.json` y `2.json`, y el plugin de Room lo copia a los assets de androidTest. La base de datos está en versión 2 y `MIGRATION_1_2` añade `kind`, `totalPublished`, `unitsJson` y `collectionId` con sus índices, conservando las filas existentes como publicaciones sueltas. La migración se verifica con `MigrationTestHelper`.
 
 La web usará IndexedDB, con una capa de repositorio equivalente.
 
@@ -232,9 +258,9 @@ El contrato canónico está definido en:
 Características:
 
 - JSON UTF-8.
-- Versión de esquema y versión mínima de lector.
+- Versión de esquema y versión mínima de lector; ambas en `2`.
 - Identificador de biblioteca.
-- Publicaciones.
+- Publicaciones sueltas (`SINGLE`) y colecciones (`COLLECTION`) con volúmenes, extras y formatos físico/digital.
 - Metadatos de sincronización.
 - Borrado lógico.
 - Copias de conflicto.
@@ -371,12 +397,13 @@ La valoración personal nunca se rellenará desde una API externa. El usuario re
 
 | Área | Estado |
 |---|---|
-| Documentación | Fase 0 aprobada; Fase 1 en revisión |
+| Documentación | Fase 0 y Fase 1 aprobadas; Fase 2 en revisión |
 | Estructura Gradle | Implementada (Fase 1) |
-| Modelo de dominio | Implementado (Fase 1) |
-| Contrato JSON y validación | Implementados (Fase 1) |
-| App Compose mínima e i18n | Implementadas (Fase 1) |
-| Room | Planificado (Fase 2) |
+| Modelo de dominio | Implementado (Fase 1); colecciones y volúmenes implementados en `app/Modelo-Colecciones`, en revisión |
+| Contrato JSON y validación | Implementados (Fase 1); versión 2 con colecciones en revisión |
+| App Compose e i18n | Implementadas (Fases 1 y 2) |
+| Room, repositorios y CRUD local | Implementados (Fase 2); Room v2 con migración `1 → 2` en revisión |
+| Búsqueda, filtros y ordenación | Implementados (Fase 2) |
 | Google Drive | Planificado (Fase 3) |
 | Web | Planificada (Fase 6) |
 | AdMob | Planificado (Fase 5) |

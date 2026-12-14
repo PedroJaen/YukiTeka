@@ -4,8 +4,12 @@ import com.yukiteka.shared.model.Cover
 import com.yukiteka.shared.model.CoverKind
 import com.yukiteka.shared.model.PartialDate
 import com.yukiteka.shared.model.Publication
+import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
+import com.yukiteka.shared.model.PublicationUnit
 import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.model.UnitFormat
+import com.yukiteka.shared.model.UnitType
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -129,6 +133,126 @@ class PublicationValidatorTest {
             issues.count { it.field == "authors" && it.code == ValidationCode.DUPLICATE_VALUE },
         )
     }
+
+    @Test
+    fun validCollectionHasNoIssues() {
+        assertTrue(PublicationValidator.validate(validCollection()).isEmpty())
+    }
+
+    @Test
+    fun collectionTotalMustBePositive() {
+        val issues = PublicationValidator.validate(validCollection().copy(totalPublished = 0))
+        assertTrue(issues.any { it.field == "totalPublished" && it.code == ValidationCode.OUT_OF_RANGE })
+    }
+
+    @Test
+    fun numberedMainUnitRequiresANumberWhenATotalIsSet() {
+        val issues = PublicationValidator.validate(
+            validCollection().copy(
+                units = listOf(
+                    validUnit("1"),
+                    validUnit("Extra", type = UnitType.MAIN),
+                ),
+            ),
+        )
+        assertTrue(issues.any { it.field == "units[1].label" && it.code == ValidationCode.INVALID_FORMAT })
+    }
+
+    @Test
+    fun mainUnitCannotExceedThePublishedTotal() {
+        val issues = PublicationValidator.validate(
+            validCollection().copy(
+                totalPublished = 2,
+                units = listOf(validUnit("1"), validUnit("3")),
+            ),
+        )
+        assertTrue(issues.any { it.field == "units[1].label" && it.code == ValidationCode.OUT_OF_RANGE })
+    }
+
+    @Test
+    fun duplicateUnitLabelsAreRejected() {
+        val issues = PublicationValidator.validate(
+            validCollection().copy(units = listOf(validUnit("1"), validUnit("1"))),
+        )
+        assertTrue(issues.any { it.field == "units" && it.code == ValidationCode.DUPLICATE_VALUE })
+    }
+
+    @Test
+    fun ownedUnitRequiresAFormat() {
+        val issues = PublicationValidator.validate(
+            validCollection().copy(
+                units = listOf(validUnit("1").copy(formats = emptySet())),
+            ),
+        )
+        assertTrue(issues.any { it.field == "units[0].formats" && it.code == ValidationCode.REQUIRED })
+    }
+
+    @Test
+    fun unownedUnitCannotDeclareFormats() {
+        val issues = PublicationValidator.validate(
+            validCollection().copy(
+                units = listOf(validUnit("1").copy(owned = false)),
+            ),
+        )
+        assertTrue(
+            issues.any { it.field == "units[0].formats" && it.code == ValidationCode.INVALID_RELATION },
+        )
+    }
+
+    @Test
+    fun collectionStatusMustMatchTheUnitSummary() {
+        val issues = PublicationValidator.validate(validCollection().copy(status = ReadingStatus.READ))
+        assertTrue(issues.any { it.field == "status" && it.code == ValidationCode.INVALID_RELATION })
+    }
+
+    @Test
+    fun standalonePublicationCannotDefineUnitsOrATotal() {
+        val issues = PublicationValidator.validate(
+            validPublication().copy(
+                totalPublished = 3,
+                units = listOf(validUnit("1")),
+            ),
+        )
+        assertTrue(issues.any { it.field == "totalPublished" })
+        assertTrue(issues.any { it.field == "units" })
+    }
+
+    @Test
+    fun collectionCannotBelongToAnotherCollection() {
+        val issues = PublicationValidator.validate(
+            validCollection().copy(collectionId = "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e"),
+        )
+        assertTrue(issues.any { it.field == "collectionId" && it.code == ValidationCode.INVALID_RELATION })
+    }
+
+    private fun validCollection(): Publication = Publication(
+        id = "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f",
+        title = "Maga Tsuki",
+        authors = listOf("Varios autores"),
+        type = PublicationType.MAGAZINE,
+        status = ReadingStatus.READING,
+        createdAt = Instant.parse("2026-12-01T09:00:00Z"),
+        updatedAt = Instant.parse("2026-12-11T09:00:00Z"),
+        revision = 1,
+        kind = PublicationKind.COLLECTION,
+        totalPublished = 3,
+        units = listOf(
+            validUnit("1", status = ReadingStatus.READ),
+            validUnit("2", status = ReadingStatus.READING),
+        ),
+    )
+
+    private fun validUnit(
+        label: String,
+        type: UnitType = UnitType.MAIN,
+        status: ReadingStatus = ReadingStatus.UNREAD,
+    ) = PublicationUnit(
+        label = label,
+        type = type,
+        owned = true,
+        formats = setOf(UnitFormat.PHYSICAL),
+        status = status,
+    )
 
     private fun validPublication(): Publication = Publication(
         id = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",

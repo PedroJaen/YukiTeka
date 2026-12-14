@@ -17,7 +17,25 @@ class LibraryJsonTest {
         val document = decodeExample()
         val issues = LibraryValidator.validate(document)
         assertTrue(issues.toString(), issues.isEmpty())
-        assertEquals(5, document.publications.size)
+        assertEquals(7, document.publications.size)
+    }
+
+    @Test
+    fun collectionRoundTripPreservesUnitsAndReferences() {
+        val original = decodeExample()
+        val roundTripped = LibraryJson.decode(LibraryJson.encode(original))
+        val collection = roundTripped.publications.single { it.totalPublished == 12 }
+        assertEquals(6, collection.units.size)
+        assertEquals(
+            listOf("1", "2", "3", "4", "5", "Guía de personajes"),
+            collection.units.map { it.label },
+        )
+        assertEquals(
+            listOf("6", "7", "8", "9", "10", "11", "12"),
+            collection.let { com.yukiteka.shared.model.CollectionProgress.from(it)?.missingLabels },
+        )
+        val special = roundTripped.publications.single { it.collectionId != null }
+        assertEquals(collection.id, special.collectionId)
     }
 
     @Test
@@ -121,8 +139,8 @@ class LibraryJsonTest {
                 """
                 {
                   "format": "yukiteka-library",
-                  "schemaVersion": 1,
-                  "minReaderVersion": 1,
+                  "schemaVersion": 2,
+                  "minReaderVersion": 2,
                   "libraryId": "0f0f5c4e-4b1a-4b7e-9c6a-2f6d0f1a9b3c",
                   "createdAt": "2026-12-01T09:00:00Z",
                   "updatedAt": "2026-12-01T09:00:00Z"

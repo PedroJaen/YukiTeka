@@ -47,6 +47,40 @@ class JsonSchemaValidationTest {
     }
 
     @Test
+    fun collectionWithInvalidTotalIsRejected() {
+        val root = exampleJson()
+        val publications = root["publications"]!!.jsonArray
+        val collectionIndex = publications.indexOfFirst {
+            it.jsonObject["kind"]?.toString() == "\"COLLECTION\""
+        }
+        val collection = publications[collectionIndex].jsonObject
+        val modifiedCollection = JsonObject(collection.toMutableMap().apply {
+            put("totalPublished", JsonPrimitive(0))
+        })
+        val modifiedPublications = publications.toMutableList().apply {
+            this[collectionIndex] = modifiedCollection
+        }
+        val modified = JsonObject(root.toMutableMap().apply {
+            put("publications", JsonArray(modifiedPublications))
+        })
+        assertTrue(validate(modified.toString()).isNotEmpty())
+    }
+
+    @Test
+    fun standalonePublicationWithUnitsIsRejected() {
+        val root = exampleJson()
+        val publications = root["publications"]!!.jsonArray
+        val first = publications[0].jsonObject
+        val modifiedFirst = JsonObject(first.toMutableMap().apply {
+            put("units", JsonArray(listOf(JsonObject(mapOf("label" to JsonPrimitive("1"))))))
+        })
+        val modified = JsonObject(root.toMutableMap().apply {
+            put("publications", JsonArray(listOf(modifiedFirst) + publications.drop(1)))
+        })
+        assertTrue(validate(modified.toString()).isNotEmpty())
+    }
+
+    @Test
     fun missingRequiredFieldIsRejected() {
         val root = exampleJson()
         val modified = JsonObject(root.toMutableMap().apply { remove("publications") })

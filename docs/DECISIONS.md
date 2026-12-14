@@ -37,6 +37,17 @@ Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecue
 | D-029 | Con `compileSdk 36` se fijan Compose BOM 2026.06.01, Lifecycle 2.10.0, Activity Compose 1.13.0 y Core KTX 1.18.0; se revisará al adoptar API 37 | Aprobada | 2026-12-11 | ADR-0002, `docs/BUILD.md` |
 | D-030 | El decodificador JSON rechaza propiedades desconocidas; el ejemplo se valida contra el esquema en pruebas JVM con networknt 3.0.9 | Aprobada | 2026-12-11 | ADR-0004, `docs/JSON_FORMAT.md` |
 | D-031 | El cliente Android vive en `mobile/` con su propia raíz Gradle, separado de `web/`; se mantienen los módulos `:app:shared` y `:app:android` | Aprobada | 2026-12-12 | ADR-0001, `docs/BUILD.md` |
+| D-032 | Room usa columnas reales para campos consultables, JSON para colecciones y `searchText` normalizado; el esquema se exporta | Aprobada | 2026-12-12 | ADR-0008 |
+| D-033 | El borrado de publicaciones es lógico con `deletedAt`; los tombstones se conservan y no se borran físicamente en esta fase | Aprobada | 2026-12-12 | ADR-0008 |
+| D-034 | Los timestamps se guardan como texto RFC3339 y como columnas `*AtMillis` derivadas; las actualizaciones son monotónicas | Aprobada | 2026-12-12 | ADR-0008 |
+| D-035 | `navigation-compose` se fija en 2.9.8 para mantener `compileSdk 36`; 2.10.2 exige API 37 y arrastra Lifecycle 2.11 | Aprobada | 2026-12-12 | ADR-0002, D-029, `docs/BUILD.md` |
+| D-036 | `PublicationKind` distingue `SINGLE` y `COLLECTION`; idiomas, ediciones y formatos que deban verse como tarjetas independientes son registros separados | En revisión | 2026-12-13 | ADR-0009 |
+| D-037 | Las colecciones usan `PublicationUnit` con `UnitType` `MAIN`/`EXTRA`, `UnitFormat` `PHYSICAL`/`DIGITAL`, propiedad y estado por unidad; los `EXTRA` no cuentan para el total | En revisión | 2026-12-13 | ADR-0009 |
+| D-038 | `totalPublished` es editable y creciente; los volúmenes faltantes se derivan en `CollectionProgress` y no se almacenan | En revisión | 2026-12-13 | ADR-0009 |
+| D-039 | El estado de una colección se deriva de sus unidades con prioridad cerrada y la validación exige que coincida con el resumen | En revisión | 2026-12-13 | ADR-0009 |
+| D-040 | Los especiales separados son `SINGLE` con `collectionId` a una `COLLECTION`; `LibraryValidator` comprueba que la referencia existe y es una colección | En revisión | 2026-12-13 | ADR-0009 |
+| D-041 | El contrato JSON pasa a `schemaVersion 2` y `minReaderVersion 2` con `kind`, `totalPublished`, `units` y `collectionId`; el esquema impide combinaciones inválidas | En revisión | 2026-12-13 | ADR-0009 |
+| D-042 | Room pasa a versión 2 con migración `1 → 2`, columnas `kind`, `totalPublished`, `unitsJson` y `collectionId`, e índices nuevos | En revisión | 2026-12-13 | ADR-0009 |
 
 ## 2. Decisiones pendientes de validación
 
@@ -60,6 +71,8 @@ Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecue
 | [ADR-0005](adr/ADR-0005-conflictos-sync.md) | Conflictos de sincronización | Aceptado |
 | [ADR-0006](adr/ADR-0006-i18n.md) | Internacionalización | Aceptado |
 | [ADR-0007](adr/ADR-0007-propiedad-y-web.md) | Propiedad, web y distribución | Aceptado |
+| [ADR-0008](adr/ADR-0008-persistencia-room.md) | Persistencia local con Room | Aceptado |
+| [ADR-0009](adr/ADR-0009-colecciones-y-volumenes.md) | Colecciones, volúmenes y formatos físico/digital | Propuesto |
 
 ## 4. Cómo añadir una decisión
 

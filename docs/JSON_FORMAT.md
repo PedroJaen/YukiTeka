@@ -1,6 +1,6 @@
 # Formato JSON de YukiTeka
 
-> **Estado:** Fase 1 en revisión. El contrato está definido, existe serialización en `:app:shared` y el ejemplo se valida contra el esquema en pruebas JVM. La escritura remota y la importación real todavía no existen.
+> **Estado:** Fase 1 aprobada y Fase 2 en revisión. El contrato está en versión 2 y existe serialización en `:app:shared`; el ejemplo se valida contra el esquema en pruebas JVM. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. La escritura remota y la importación real todavía no existen.
 
 ## 1. Propósito
 
@@ -24,8 +24,8 @@ El formato no depende de Kotlin ni de TypeScript. La fuente de verdad formal es:
 ```json
 {
   "format": "yukiteka-library",
-  "schemaVersion": 1,
-  "minReaderVersion": 1,
+  "schemaVersion": 2,
+  "minReaderVersion": 2,
   "libraryId": "0f0f5c4e-4b1a-4b7e-9c6a-2f6d0f1a9b3c",
   "generator": {
     "app": "ANDROID",
@@ -43,6 +43,40 @@ El formato no depende de Kotlin ni de TypeScript. La fuente de verdad formal es:
 
 El campo `checksum` es opcional. El ejemplo anterior usa un valor de relleno solo para ilustrar la forma; un valor real debe calcularse sobre el contenido.
 
+### 3.1. Publicaciones sueltas y colecciones
+
+Cada elemento de `publications` incluye `kind`:
+
+- `SINGLE`: publicación suelta, incluido un especial separado.
+- `COLLECTION`: revista o colección con volúmenes y extras.
+
+Campos adicionales de la versión 2:
+
+| Campo | Tipo | Aplica a | Descripción |
+|---|---|---|---|
+| `kind` | enum | Todas | Obligatorio: `SINGLE` o `COLLECTION` |
+| `totalPublished` | integer ≥ 1 | `COLLECTION` | Total publicado, editable y creciente |
+| `units` | array<`PublicationUnit`> | `COLLECTION` | Volúmenes y extras con propiedad, formatos y estado |
+| `collectionId` | UUID | `SINGLE` | Colección a la que pertenece un especial separado |
+
+Cada `PublicationUnit` contiene:
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `label` | string 1–64 | Sí | Número o nombre de la unidad |
+| `type` | enum | No | `MAIN` (cuenta para el total) o `EXTRA` |
+| `owned` | boolean | No | El usuario tiene la unidad |
+| `formats` | array<`UnitFormat`> | No | `PHYSICAL`, `DIGITAL` o ambos; vacío si no se posee |
+| `status` | enum `ReadingStatus` | No | Estado de lectura de la unidad |
+
+Reglas que aplica el esquema:
+
+- Un `SINGLE` no puede declarar `totalPublished` ni `units`.
+- Una `COLLECTION` no puede declarar `collectionId`.
+- Los formatos son por unidad y se serializan en orden de enum para no alterar el checksum según el orden de inserción.
+- Los volúmenes faltantes no se serializan: se derivan al leer la colección.
+- El estado de la colección se deriva de las unidades y debe coincidir con el resumen; ver `docs/DATA_MODEL.md`.
+
 ## 4. Versionado
 
 ### 4.1. Campos de versión
@@ -50,7 +84,7 @@ El campo `checksum` es opcional. El ejemplo anterior usa un valor de relleno sol
 - `schemaVersion`: versión del esquema usada por el escritor.
 - `minReaderVersion`: versión mínima de lector capaz de interpretar el documento sin pérdida.
 
-En la versión 1, ambos valen `1`.
+En la versión 1, ambos valían `1`. En la versión 2, ambos valen `2`: la versión 2 añade `kind`, `totalPublished`, `units` y `collectionId`, y un lector de la versión 1 no puede interpretarlos sin pérdida.
 
 ### 4.2. Reglas
 
@@ -155,12 +189,13 @@ La lógica completa está en `docs/SYNC.md`.
 
 ## 9. Campos desconocidos y compatibilidad
 
-- La versión 1 del esquema es estricta: todos los objetos usan `additionalProperties: false`.
-- El decodificador de la versión 1 rechaza las propiedades desconocidas en lugar de descartarlas en silencio.
+- La versión 2 del esquema es estricta: todos los objetos usan `additionalProperties: false`.
+- El decodificador de la versión 2 rechaza las propiedades desconocidas en lugar de descartarlas en silencio.
 - Leer y reescribir un documento no debe perder datos.
-- Si una versión futura introduce campos nuevos y mantiene `minReaderVersion` en 1, el lector de la versión 1 deberá conservarlos mediante un mapa de campos adicionales antes de reescribir.
+- Un lector de la versión 1 que encuentre un documento con `minReaderVersion` 2 debe abrirlo en solo lectura y no reescribirlo.
+- Si una versión futura introduce campos nuevos y mantiene `minReaderVersion` en 2, el lector de la versión 2 deberá conservarlos mediante un mapa de campos adicionales antes de reescribir.
 - Esa conservación se implementará junto con la primera versión compatible que la necesite; no se simula ahora.
-- La compatibilidad se gestiona por `schemaVersion` y `minReaderVersion`, no relajando el esquema de la versión 1.
+- La compatibilidad se gestiona por `schemaVersion` y `minReaderVersion`, no relajando el esquema de la versión actual.
 
 ## 10. Importación y exportación
 
@@ -197,8 +232,10 @@ La importación nunca debe dejar la biblioteca en un estado parcial.
 - Etiquetas y campos personalizados.
 - Una copia de conflicto.
 - Un tombstone.
+- Una colección con total publicado, volúmenes `MAIN` y un `EXTRA`.
+- Un especial separado con `collectionId` que apunta a la colección.
 
-El ejemplo es ilustrativo y no contiene datos personales reales.
+El ejemplo tiene 7 publicaciones. Es ilustrativo y no contiene datos personales reales.
 
 ## 12. Validación
 
@@ -210,13 +247,18 @@ Ejecutado en Fase 0:
 Ejecutado en Fase 1:
 
 - La validación se incorporó a `:app:shared` como prueba JVM automatizada con `com.networknt:json-schema-validator` 3.0.9 y dialecto 2020-12.
-- `JsonSchemaValidationTest` comprueba 5 casos: ejemplo válido, valoración fuera de rango, campo obligatorio ausente, propiedad desconocida y fecha con formato incorrecto.
-- `LibraryJsonTest` comprueba la serialización, el rechazo de JSON inválido o no soportado y la estabilidad del checksum.
-- Resultado real: 42 pruebas JVM, 0 fallos.
+- `JsonSchemaValidationTest` comprueba los casos válidos e inválidos del contrato. En la ampliación se añadieron casos de colecciones, unidades y combinaciones `SINGLE`/`COLLECTION`.
+- `LibraryJsonTest` comprueba la serialización, el rechazo de JSON inválido o no soportado, la estabilidad del checksum y el recorrido completo de colecciones.
+
+Ejecutado en la ampliación del modelo (2026-12-13):
+
+- Resultado real: 84 pruebas JVM, 0 fallos (`JsonSchemaValidationTest` 7, `LibraryJsonTest` 13, `PublicationValidatorTest` 26, entre otras).
+- El ejemplo de 7 publicaciones con colección y especial separado se valida contra `schemas/library.schema.json`.
 
 ## 13. Decisiones relacionadas
 
 - ADR-0004: formato JSON versionado.
 - ADR-0005: conflictos de sincronización.
+- ADR-0009: colecciones, volúmenes y formatos físico/digital.
 - `docs/DATA_MODEL.md`: modelo de dominio.
 - `docs/SYNC.md`: uso del archivo en Drive.
