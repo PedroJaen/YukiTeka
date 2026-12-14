@@ -733,6 +733,51 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 
 ---
 
+## 2026-12-14 — Fase 3: coordinador Android de sync (slice 2)
+
+**Estado:** Implementado en `app/Fase-3-Sincronizacion-Drive`. No verificado por compilación Android por fallo de entorno Gradle.
+
+### Trabajo realizado
+
+- Se amplió `SyncMetadata` con `libraryId` para conservar la identidad de biblioteca entre sincronizaciones.
+- Se actualizó `FileSyncStateStore` y `SyncOrchestrator` para persistir/propagar `libraryId`.
+- Se añadió `AndroidSyncCoordinator` para cargar snapshot local desde Room, ejecutar `SyncOrchestrator` y aplicar el resultado fusionado con `replaceAll`.
+- Se añadieron métodos de soporte en DAO/repositorio (`findAll`, `upsertAll`, `replaceAll`, `snapshotLibrary`).
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/sync/SyncModels.kt` | `libraryId` en metadatos |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/sync/SyncOrchestrator.kt` | Propaga `libraryId` |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/FileSyncStateStore.kt` | Persiste `libraryId` |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/AndroidSyncCoordinator.kt` | Coordinador de sync Android |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/local/PublicationDao.kt` | Operaciones masivas para sync |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/RoomPublicationRepository.kt` | Snapshot/replace de biblioteca |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas compartidas | `.\gradlew.bat :app:shared:test` (desde `mobile/`) | 103 pruebas, 0 fallos |
+| Compilación Android | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` | **No completada**: fallo de entorno por caché/transforms de Gradle (`9.6.1/transforms` inconsistente) |
+
+### Problemas encontrados
+
+- El entorno Gradle sigue con caché de transforms corrupta; bloquea compilación Android.
+
+### Limitaciones conocidas
+
+- `AndroidSyncCoordinator` no está verificado por compilación/ejecución Android en esta sesión.
+- No hay auth/Drive real, WorkManager ni UI.
+
+### Pendiente
+
+- Reparar caché Gradle del entorno y ejecutar compilación/pruebas Android.
+- Añadir gateway Drive real + auth Google.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown
