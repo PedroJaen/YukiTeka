@@ -64,6 +64,8 @@ fun LibraryScreen(
     onAdd: () -> Unit,
     onOpen: (String) -> Unit,
     onRetry: () -> Unit,
+    onSync: () -> Unit = {},
+    onClearSyncStatus: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -72,6 +74,15 @@ fun LibraryScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.library_title)) },
                 actions = {
+                    if (state.canSync) {
+                        TextButton(onClick = onSync, enabled = !state.isSyncing) {
+                            Text(
+                                stringResource(
+                                    if (state.isSyncing) R.string.action_syncing else R.string.action_sync,
+                                ),
+                            )
+                        }
+                    }
                     SortMenu(current = state.query.sort, onSortChange = onSortChange)
                 },
             )
@@ -105,6 +116,31 @@ fun LibraryScreen(
                     }
                 },
             )
+
+            state.syncStatus?.let { status ->
+                val message = if (status.success) {
+                    stringResource(R.string.library_sync_success, status.conflicts)
+                } else {
+                    stringResource(R.string.library_sync_error)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (status.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onClearSyncStatus) {
+                        Text(stringResource(R.string.action_clear))
+                    }
+                }
+            }
 
             Row(
                 modifier = Modifier

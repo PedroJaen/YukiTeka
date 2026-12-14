@@ -12,6 +12,8 @@
     <string name="action_retry">Reintentar</string>
     <string name="action_clear">Borrar</string>
     <string name="action_clear_filters">Borrar filtros</string>
+    <string name="action_sync">Sincronizar</string>
+    <string name="action_syncing">Sincronizando…</string>
     <string name="action_remove">Quitar</string>
 
     <string name="library_title">Mi biblioteca</string>
@@ -25,6 +27,9 @@
     <string name="library_no_results_title">Sin resultados</string>
     <string name="library_no_results_message">Prueba otra búsqueda o borra los filtros.</string>
     <string name="library_error">No se ha podido cargar la biblioteca.</string>
+    <string name="library_sync_success">Sincronización local completada (%1$d conflictos).</string>
+    <string name="library_sync_error">La sincronización local ha fallado.</string>
+    <string name="library_sync_unavailable">La sincronización local no está disponible.</string>
     <string name="library_kind_collection">Colección</string>
     <string name="library_kind_special">Especial</string>
     <string name="library_collection_progress" tools:ignore="PluralsCandidate">%1$d / %2$d en propiedad · faltan %3$d</string>

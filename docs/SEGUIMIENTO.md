@@ -728,8 +728,48 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 
 - Ejecutar suite Android completa (`:app:android:testDebugUnitTest`) cuando se confirmen más cambios Android.
 - Implementar gateway Drive (real) y auth Google con configuración externa.
-- Añadir servicio Android/WorkManager y UI de estado de sync.
-- Añadir pruebas de integración de sync con remoto falso a nivel Android (coordinador ya cubierto con fakes; falta integración Room/servicio).
+- Añadir WorkManager/automatización de sync y mejorar UI de estado/errores.
+- Añadir pruebas de integración de sync con Room (instrumentadas o Robolectric) si se incorpora.
+
+---
+
+## 2026-12-14 — Fase 3: sync local manual sin Drive (slice 4, opción 1)
+
+**Estado:** Implementado en `app/Fase-3-Sincronizacion-Drive`. Sin Google Drive/auth.
+
+### Trabajo realizado
+
+- Se añadió `JsonFileSyncRemoteGateway` (remoto falso persistido a archivo JSON local) para validar flujo end-to-end sin Drive.
+- Se añadió botón manual "Sincronizar" en la biblioteca (solo flujo local) con estado de éxito/error/conflictos.
+- Se cableó `AndroidSyncCoordinator` en `AppContainer` usando archivos locales (`filesDir/sync/`).
+- Se añadió prueba JVM del gateway.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/JsonFileSyncRemoteGateway.kt` | Gateway remoto local de archivo |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/data/sync/JsonFileSyncRemoteGatewayTest.kt` | Prueba round-trip |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/AppContainer.kt` | Wiring del coordinador |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/library/LibraryViewModel.kt` | Acción/estado de sync manual |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/library/LibraryScreen.kt` | Botón y mensaje de sync |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/YukiTekaNavHost.kt` | Pasa coordinador |
+| `mobile/app/android/src/main/res/values/strings.xml` | Strings de sync local |
+| `mobile/app/android/src/main/res/values-es/strings.xml` | Strings ES |
+| `docs/TESTING.md`, `docs/SEGUIMIENTO.md`, `README.md` | Estado real |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Compilación Android debug | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` (desde `mobile/`) | **BUILD SUCCESSFUL** |
+| Pruebas sync Android | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*" --console=plain --no-daemon` | **BUILD SUCCESSFUL** (7 pruebas, 0 fallos) |
+
+### Limitaciones conocidas
+
+- No es sincronización con Google Drive: usa un archivo local como "remoto" para pruebas/manual.
+- No hay auth Google, gateway Drive real, WorkManager ni manejo avanzado de conflictos en UI.
+- No se ejecutó suite Android completa.
 
 ---
 

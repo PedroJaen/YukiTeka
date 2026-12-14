@@ -40,7 +40,7 @@ fun YukiTekaNavHost(
     ) {
         composable(ROUTE_LIBRARY) {
             val factory = remember(container) {
-                LibraryViewModel.Factory(container.publicationRepository)
+                LibraryViewModel.Factory(container.publicationRepository, container.syncCoordinator)
             }
             val viewModel: LibraryViewModel = viewModel(factory = factory)
             val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -57,6 +57,8 @@ fun YukiTekaNavHost(
                     navController.navigate("publication/${Uri.encode(id)}")
                 },
                 onRetry = viewModel::retry,
+                onSync = viewModel::syncNow,
+                onClearSyncStatus = viewModel::clearSyncStatus,
             )
         }
 

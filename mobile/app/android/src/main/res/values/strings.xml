@@ -13,6 +13,8 @@
     <string name="action_clear">Clear</string>
     <string name="action_clear_filters">Clear filters</string>
     <string name="action_remove">Remove</string>
+    <string name="action_sync">Sync</string>
+    <string name="action_syncing">Syncing…</string>
 
     <string name="library_title">My library</string>
     <string name="library_search_label">Search</string>
@@ -25,6 +27,9 @@
     <string name="library_no_results_title">No results</string>
     <string name="library_no_results_message">Try a different search or clear the filters.</string>
     <string name="library_error">The library could not be loaded.</string>
+    <string name="library_sync_success">Local sync completed (%1$d conflicts).</string>
+    <string name="library_sync_error">Local sync failed.</string>
+    <string name="library_sync_unavailable">Local sync is not available.</string>
     <string name="library_kind_collection">Collection</string>
     <string name="library_kind_special">Special</string>
     <string name="library_collection_progress" tools:ignore="PluralsCandidate">%1$d / %2$d owned · %3$d missing</string>

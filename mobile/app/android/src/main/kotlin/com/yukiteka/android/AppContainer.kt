@@ -3,8 +3,12 @@ package com.yukiteka.android
 import android.content.Context
 import com.yukiteka.android.data.RoomPublicationRepository
 import com.yukiteka.android.data.local.YukiTekaDatabase
+import com.yukiteka.android.data.sync.AndroidSyncCoordinator
+import com.yukiteka.android.data.sync.FileSyncStateStore
+import com.yukiteka.android.data.sync.JsonFileSyncRemoteGateway
 import com.yukiteka.shared.repository.PublicationRepository
 import com.yukiteka.shared.service.PublicationService
+import java.io.File
 
 /**
  * Manual dependency container for the Android client.
@@ -15,13 +19,24 @@ import com.yukiteka.shared.service.PublicationService
  */
 class AppContainer(context: Context) {
     private val database: YukiTekaDatabase = YukiTekaDatabase.build(context)
+    private val roomPublicationRepository = RoomPublicationRepository(database.publicationDao())
 
-    val publicationRepository: PublicationRepository =
-        RoomPublicationRepository(database.publicationDao())
+    val publicationRepository: PublicationRepository = roomPublicationRepository
 
     val publicationService: PublicationService = PublicationService(
         repository = publicationRepository,
         lastModifiedBy = CLIENT_ID,
+    )
+
+    /**
+     * Local file-backed sync coordinator for manual/debug use (no Google Drive/auth).
+     * Remote is a local JSON file to validate sync flow end-to-end on device.
+     */
+    val syncCoordinator: AndroidSyncCoordinator = AndroidSyncCoordinator(
+        localStore = roomPublicationRepository,
+        remote = JsonFileSyncRemoteGateway(File(context.filesDir, "sync/local-remote-library.json")),
+        stateStore = FileSyncStateStore(File(context.filesDir, "sync")),
+        deviceIdProvider = { CLIENT_ID },
     )
 
     companion object {

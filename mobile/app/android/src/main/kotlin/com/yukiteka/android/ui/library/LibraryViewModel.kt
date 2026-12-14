@@ -3,6 +3,7 @@ package com.yukiteka.android.ui.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.yukiteka.android.data.sync.AndroidSyncCoordinator
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationType
 import com.yukiteka.shared.model.ReadingStatus
@@ -20,12 +21,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class LibraryUiState(
     val query: PublicationQuery = PublicationQuery(),
     val publications: List<Publication> = emptyList(),
     val isLoading: Boolean = true,
     val hasError: Boolean = false,
+    val isSyncing: Boolean = false,
+    val syncStatus: SyncStatusMessage? = null,
+    val canSync: Boolean = false,
 ) {
     val hasActiveFilters: Boolean
         get() = query.search.isNotBlank() ||
@@ -33,36 +38,44 @@ data class LibraryUiState(
             query.statuses.isNotEmpty()
 }
 
+data class SyncStatusMessage(val success: Boolean, val conflicts: Int = 0)
+
 class LibraryViewModel(
     private val repository: PublicationRepository,
+    private val syncCoordinator: AndroidSyncCoordinator? = null,
 ) : ViewModel() {
     private val queryState = MutableStateFlow(PublicationQuery())
     private val retryTrigger = MutableStateFlow(0)
+    private val syncState = MutableStateFlow(SyncUiState(canSync = syncCoordinator != null))
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<LibraryUiState> = combine(queryState, retryTrigger) { query, _ -> query }
-        .flatMapLatest { query ->
-            repository.observe(query)
-                .map { publications ->
-                    LibraryUiState(
-                        query = query,
-                        publications = publications,
-                        isLoading = false,
-                        hasError = false,
-                    )
-                }
-                .onStart {
-                    emit(LibraryUiState(query = query, isLoading = true))
-                }
-                .catch {
-                    emit(LibraryUiState(query = query, isLoading = false, hasError = true))
-                }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = LibraryUiState(),
-        )
+    val uiState: StateFlow<LibraryUiState> = combine(
+        combine(queryState, retryTrigger) { query, _ -> query }
+            .flatMapLatest { query ->
+                repository.observe(query)
+                    .map { publications ->
+                        LibraryUiState(
+                            query = query,
+                            publications = publications,
+                            isLoading = false,
+                            hasError = false,
+                        )
+                    }
+                    .onStart {
+                        emit(LibraryUiState(query = query, isLoading = true))
+                    }
+                    .catch {
+                        emit(LibraryUiState(query = query, isLoading = false, hasError = true))
+                    }
+            },
+        syncState,
+    ) { base, sync ->
+        base.copy(isSyncing = sync.isSyncing, syncStatus = sync.status, canSync = sync.canSync)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = LibraryUiState(canSync = syncCoordinator != null),
+    )
 
     fun setSearch(value: String) {
         queryState.update { it.copy(search = value) }
@@ -92,18 +105,43 @@ class LibraryViewModel(
         retryTrigger.update { it + 1 }
     }
 
+    fun syncNow() {
+        val coordinator = syncCoordinator ?: return
+        if (syncState.value.isSyncing) return
+        viewModelScope.launch {
+            syncState.update { it.copy(isSyncing = true, status = null) }
+            val status = runCatching { coordinator.sync() }
+                .fold(
+                    onSuccess = { SyncStatusMessage(success = true, conflicts = it.conflicts) },
+                    onFailure = { SyncStatusMessage(success = false) },
+                )
+            syncState.update { it.copy(isSyncing = false, status = status) }
+        }
+    }
+
+    fun clearSyncStatus() {
+        syncState.update { it.copy(status = null) }
+    }
+
     private fun <T> Set<T>.toggle(value: T): Set<T> =
         if (contains(value)) this - value else this + value
 
+    private data class SyncUiState(
+        val isSyncing: Boolean = false,
+        val status: SyncStatusMessage? = null,
+        val canSync: Boolean = false,
+    )
+
     class Factory(
         private val repository: PublicationRepository,
+        private val syncCoordinator: AndroidSyncCoordinator? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(LibraryViewModel::class.java)) {
                 "Unsupported ViewModel: ${modelClass.name}"
             }
-            return LibraryViewModel(repository) as T
+            return LibraryViewModel(repository, syncCoordinator) as T
         }
     }
 }
