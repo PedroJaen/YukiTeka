@@ -31,6 +31,9 @@ data class LibraryUiState(
     val isSyncing: Boolean = false,
     val syncStatus: SyncStatusMessage? = null,
     val canSync: Boolean = false,
+    val isDriveSyncing: Boolean = false,
+    val driveSyncStatus: SyncStatusMessage? = null,
+    val canSyncDrive: Boolean = false,
 ) {
     val hasActiveFilters: Boolean
         get() = query.search.isNotBlank() ||
@@ -43,10 +46,11 @@ data class SyncStatusMessage(val success: Boolean, val conflicts: Int = 0)
 class LibraryViewModel(
     private val repository: PublicationRepository,
     private val syncCoordinator: AndroidSyncCoordinator? = null,
+    private val driveSyncCoordinator: AndroidSyncCoordinator? = null,
 ) : ViewModel() {
     private val queryState = MutableStateFlow(PublicationQuery())
     private val retryTrigger = MutableStateFlow(0)
-    private val syncState = MutableStateFlow(SyncUiState(canSync = syncCoordinator != null))
+    private val syncState = MutableStateFlow(SyncUiState(canSync = syncCoordinator != null, canSyncDrive = driveSyncCoordinator != null))
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<LibraryUiState> = combine(
@@ -70,7 +74,14 @@ class LibraryViewModel(
             },
         syncState,
     ) { base, sync ->
-        base.copy(isSyncing = sync.isSyncing, syncStatus = sync.status, canSync = sync.canSync)
+        base.copy(
+            isSyncing = sync.isSyncing,
+            syncStatus = sync.status,
+            canSync = sync.canSync,
+            isDriveSyncing = sync.isDriveSyncing,
+            driveSyncStatus = sync.driveStatus,
+            canSyncDrive = sync.canSyncDrive,
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -123,6 +134,24 @@ class LibraryViewModel(
         syncState.update { it.copy(status = null) }
     }
 
+    fun syncDriveNow() {
+        val coordinator = driveSyncCoordinator ?: return
+        if (syncState.value.isDriveSyncing) return
+        viewModelScope.launch {
+            syncState.update { it.copy(isDriveSyncing = true, driveStatus = null) }
+            val status = runCatching { coordinator.sync() }
+                .fold(
+                    onSuccess = { SyncStatusMessage(success = true, conflicts = it.conflicts) },
+                    onFailure = { SyncStatusMessage(success = false) },
+                )
+            syncState.update { it.copy(isDriveSyncing = false, driveStatus = status) }
+        }
+    }
+
+    fun clearDriveSyncStatus() {
+        syncState.update { it.copy(driveStatus = null) }
+    }
+
     private fun <T> Set<T>.toggle(value: T): Set<T> =
         if (contains(value)) this - value else this + value
 
@@ -130,18 +159,22 @@ class LibraryViewModel(
         val isSyncing: Boolean = false,
         val status: SyncStatusMessage? = null,
         val canSync: Boolean = false,
+        val isDriveSyncing: Boolean = false,
+        val driveStatus: SyncStatusMessage? = null,
+        val canSyncDrive: Boolean = false,
     )
 
     class Factory(
         private val repository: PublicationRepository,
         private val syncCoordinator: AndroidSyncCoordinator? = null,
+        private val driveSyncCoordinator: AndroidSyncCoordinator? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(LibraryViewModel::class.java)) {
                 "Unsupported ViewModel: ${modelClass.name}"
             }
-            return LibraryViewModel(repository, syncCoordinator) as T
+            return LibraryViewModel(repository, syncCoordinator, driveSyncCoordinator) as T
         }
     }
 }

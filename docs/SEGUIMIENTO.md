@@ -761,9 +761,49 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 
 ### Limitaciones conocidas
 
-- No hay OAuth/configuración Google Cloud ni token real; no se ha probado contra Drive real.
+- No hay token real ni prueba contra Drive real; la configuración OAuth se creó en Google Cloud fuera del repo.
 - Falta manejo completo de errores reales (401/403/409/429/5xx, reintentos, refresco de token).
 - No está cableado en UI/DI (sigue activo el gateway local de pruebas manuales).
+
+---
+
+## 2026-12-14 — Fase 3: autorización Google Identity para Drive (slice 6)
+
+**Estado:** Implementado en `app/Fase-3-Sincronizacion-Drive`. Sin prueba real con cuenta/Drive.
+
+### Trabajo realizado
+
+- Se añadió dependencia `play-services-auth` (Google Identity) y `GoogleDriveAuth` para solicitar `drive.appdata`.
+- Se añadió `MemoryAccessTokenProvider` y coordinadores separados local/Drive en `AppContainer` (config sin secretos).
+- Se añadió acción "Sync Drive" en la biblioteca: solicita autorización, guarda token en memoria y ejecuta sync con Drive.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/gradle/libs.versions.toml` | Dependencia Play Services Auth 21.3.0 |
+| `mobile/app/android/build.gradle.kts` | Implementación de `play-services-auth` |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/GoogleDriveAuth.kt` | Flujo Authorization Google Identity |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/MemoryAccessTokenProvider.kt` | Token en memoria |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/AppContainer.kt` | Coordinadores local y Drive |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/library/LibraryViewModel.kt` | Estado/acción sync Drive |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/library/LibraryScreen.kt` | Botón/estado Drive |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/YukiTekaNavHost.kt` | Flujo de autorización desde UI |
+| `mobile/app/android/src/main/res/values/strings.xml`, `values-es/strings.xml` | Textos Drive |
+| `docs/BUILD.md`, `docs/TESTING.md`, `docs/SEGUIMIENTO.md`, `README.md` | Estado real |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Compilación Android debug | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` (desde `mobile/`) | **BUILD SUCCESSFUL** |
+| Pruebas sync Android | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*" --console=plain --no-daemon` | **BUILD SUCCESSFUL** (9 pruebas, 0 fallos) |
+
+### Limitaciones conocidas
+
+- No se ha ejecutado la app en dispositivo/emulador con cuenta real (smoke test D-043 pendiente).
+- No se han añadido tests instrumentados del flujo Google (requiere cuenta real y se excluye de CI).
+- Falta refresh token/401, conflictos remotos 409/429 y WorkManager.
 
 ---
 

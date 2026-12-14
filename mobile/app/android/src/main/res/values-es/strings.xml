@@ -14,6 +14,8 @@
     <string name="action_clear_filters">Borrar filtros</string>
     <string name="action_sync">Sincronizar</string>
     <string name="action_syncing">Sincronizando…</string>
+    <string name="action_sync_drive">Sync Drive</string>
+    <string name="action_sync_drive_connecting">Conectando…</string>
     <string name="action_remove">Quitar</string>
 
     <string name="library_title">Mi biblioteca</string>
@@ -30,6 +32,8 @@
     <string name="library_sync_success">Sincronización local completada (%1$d conflictos).</string>
     <string name="library_sync_error">La sincronización local ha fallado.</string>
     <string name="library_sync_unavailable">La sincronización local no está disponible.</string>
+    <string name="library_drive_sync_success">Sincronización con Drive completada (%1$d conflictos).</string>
+    <string name="library_drive_sync_error">La sincronización con Drive ha fallado. Comprueba la conexión/permisos de Google.</string>
     <string name="library_kind_collection">Colección</string>
     <string name="library_kind_special">Especial</string>
     <string name="library_collection_progress" tools:ignore="PluralsCandidate">%1$d / %2$d en propiedad · faltan %3$d</string>

@@ -1,6 +1,6 @@
 # Compilación y entorno
 
-> **Estado:** Fase 1 aprobada y Fase 2 en revisión. Existe proyecto Gradle, los módulos `:app:shared` y `:app:android`, persistencia Room en versión 2 con migración `1 → 2`, CRUD local y pruebas ejecutadas. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. No hay autenticación ni sincronización. Los comandos de este documento se han ejecutado en Windows; los resultados reales están en `docs/SEGUIMIENTO.md`.
+> **Estado:** Fase 1 aprobada y Fase 2 aprobada (incluida ampliación 2b). Existe proyecto Gradle, los módulos `:app:shared` y `:app:android`, persistencia Room en versión 2 con migración `1 → 2`, CRUD local y pruebas ejecutadas. Fase 3 en progreso en `app/Fase-3-Sincronizacion-Drive`: motor de sync, gateway Drive y autorización Google Android integrados; sin validación real con cuenta Google/Drive. Los comandos de este documento se han ejecutado en Windows; los resultados reales están en `docs/SEGUIMIENTO.md`.
 
 ## 1. Requisitos
 
@@ -37,6 +37,7 @@
 | Navigation Compose | 2.9.8 (fijado por `compileSdk 36`; ver D-035) |
 | Room | 2.8.5 |
 | KSP | 2.3.15 |
+| Play Services Auth | 21.3.0 (Google Identity para `drive.appdata`) |
 | Build Tools | 36.0.0, seleccionada por AGP |
 
 ### 2.1. API 37

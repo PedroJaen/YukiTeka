@@ -66,6 +66,8 @@ fun LibraryScreen(
     onRetry: () -> Unit,
     onSync: () -> Unit = {},
     onClearSyncStatus: () -> Unit = {},
+    onDriveSync: () -> Unit = {},
+    onClearDriveSyncStatus: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -74,6 +76,15 @@ fun LibraryScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.library_title)) },
                 actions = {
+                    if (state.canSyncDrive) {
+                        TextButton(onClick = onDriveSync, enabled = !state.isDriveSyncing) {
+                            Text(
+                                stringResource(
+                                    if (state.isDriveSyncing) R.string.action_sync_drive_connecting else R.string.action_sync_drive,
+                                ),
+                            )
+                        }
+                    }
                     if (state.canSync) {
                         TextButton(onClick = onSync, enabled = !state.isSyncing) {
                             Text(
@@ -116,6 +127,31 @@ fun LibraryScreen(
                     }
                 },
             )
+
+            state.driveSyncStatus?.let { status ->
+                val message = if (status.success) {
+                    stringResource(R.string.library_drive_sync_success, status.conflicts)
+                } else {
+                    stringResource(R.string.library_drive_sync_error)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (status.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onClearDriveSyncStatus) {
+                        Text(stringResource(R.string.action_clear))
+                    }
+                }
+            }
 
             state.syncStatus?.let { status ->
                 val message = if (status.success) {

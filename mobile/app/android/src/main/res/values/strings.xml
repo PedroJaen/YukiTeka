@@ -15,6 +15,8 @@
     <string name="action_remove">Remove</string>
     <string name="action_sync">Sync</string>
     <string name="action_syncing">Syncing…</string>
+    <string name="action_sync_drive">Sync Drive</string>
+    <string name="action_sync_drive_connecting">Connecting…</string>
 
     <string name="library_title">My library</string>
     <string name="library_search_label">Search</string>
@@ -30,6 +32,8 @@
     <string name="library_sync_success">Local sync completed (%1$d conflicts).</string>
     <string name="library_sync_error">Local sync failed.</string>
     <string name="library_sync_unavailable">Local sync is not available.</string>
+    <string name="library_drive_sync_success">Drive sync completed (%1$d conflicts).</string>
+    <string name="library_drive_sync_error">Drive sync failed. Check Google connection/permissions.</string>
     <string name="library_kind_collection">Collection</string>
     <string name="library_kind_special">Special</string>
     <string name="library_collection_progress" tools:ignore="PluralsCandidate">%1$d / %2$d owned · %3$d missing</string>

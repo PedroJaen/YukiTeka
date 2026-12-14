@@ -1,6 +1,6 @@
 # Sincronización de YukiTeka
 
-> **Estado:** Fase 3 en progreso (rama `app/Fase-3-Sincronizacion-Drive`). Implementado: motor de fusión conservador en `:app:shared`, orquestador, store local de metadatos/snapshot, gateway remoto local de archivo para pruebas manuales, botón manual de sync local en Android y gateway Drive `appDataFolder` por REST (probado con mock HTTP, **sin** OAuth/cuenta real). Pendiente: auth Google real, validación contra Drive real, manejo completo de errores/reintentos, UI de conflictos y WorkManager. La compatibilidad de `appDataFolder` entre Android y web es una puerta crítica aún no validada.
+> **Estado:** Fase 3 en progreso (rama `app/Fase-3-Sincronizacion-Drive`). Implementado: motor de fusión conservador en `:app:shared`, orquestador, store local de metadatos/snapshot, gateway remoto local de archivo para pruebas manuales, gateway Drive `appDataFolder` por REST (probado con mock HTTP) y flujo de autorización Google Identity en Android para el scope `drive.appdata`. Pendiente: smoke test real D-043 con cuenta Google/Drive, manejo completo de errores/reintentos, UI de conflictos y WorkManager. La compatibilidad de `appDataFolder` entre Android y web es una puerta crítica aún no validada.
 
 ## 1. Objetivos
 
