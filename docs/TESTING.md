@@ -158,7 +158,7 @@ Ejecutado realmente el 2026-12-13 en la rama `app/Modelo-Colecciones` (base de c
 | Lint | `:app:android:lintDebug` | 0 errores, 2 avisos intencionados |
 | Build de depuración | `:app:android:assembleDebug` | APK generado |
 
-Total real: 87 pruebas JVM de `:app:shared`, 21 pruebas unitarias Android y 23 pruebas instrumentadas, todas en verde (0 fallos, 0 omitidas).
+Total real (última ejecución completa Android + shared antes de Fase 3): 87 pruebas JVM de `:app:shared`, 21 pruebas unitarias Android y 23 pruebas instrumentadas, todas en verde (0 fallos, 0 omitidas).
 
 Casos cubiertos:
 
@@ -299,9 +299,36 @@ Se ejecutarán contra un remoto falso y cubrirán:
 
 ## 11. Limitaciones actuales
 
-- Existe persistencia Room y CRUD local; no existe autenticación ni sincronización.
+- Existe persistencia Room y CRUD local; no existe autenticación ni sincronización con Drive implementada.
+- Existe un motor de fusión compartido (`LibraryMergeEngine`) con pruebas JVM; no existe todavía cliente Drive real, auth Google, cola/estado local de sync, UI de sync ni WorkManager.
 - No existe proyecto web.
-- No hay pruebas de sincronización porque el motor no existe.
 - La migración histórica `1 → 2` está cubierta; no hay migraciones anteriores.
 - No hay prueba automatizada de paridad de claves entre `values/` y `values-es/`; la revisión es manual.
 - El AVD utilizado es API 37; la aplicación compila contra API 36 y tiene `minSdk 26`.
+
+### Fase 3 — Sincronización (inicio, base técnica)
+
+Ejecutado realmente el 2026-12-14 en la rama `app/Fase-3-Sincronizacion-Drive`:
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Fusión local/remoto/base con conflictos y tombstones | `LibraryMergeEngineTest` | 12 pruebas, 0 fallos |
+| Regresión de dominio/JSON/validación compartida | `:app:shared:test` | 99 pruebas, 0 fallos |
+
+Casos cubiertos por `LibraryMergeEngineTest`:
+
+- Sin remoto: se marca subida local.
+- Solo remoto / remoto modificado con local sin cambios: se descarga sin forzar subida.
+- Sin cambios: resultado idempotente.
+- Local modificado y remoto sin cambios: se sube.
+- Cambios disjuntos sobre la misma base: fusión automática por campos.
+- Cambios sobre el mismo campo: copia de conflicto.
+- Borrado local/remoto con el otro lado sin cambios: propagación/aplicación de tombstone.
+- Borrado vs modificación: se conserva copia de conflicto y tombstone del original.
+- Sin base común y registros distintos: copia de conflicto conservadora.
+
+Limitaciones de esta ejecución:
+
+- No se ejecutaron pruebas Android en esta tanda (no hubo cambios Android).
+- No hay cliente Drive real, autenticación Google, UI de sincronización ni WorkManager implementados todavía.
+- No hay pruebas de integración con remoto falso a nivel servicio/repositorio Android.

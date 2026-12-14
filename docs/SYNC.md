@@ -32,28 +32,21 @@
 
 ### 3.1. Propiedades de `appDataFolder`
 
-- Es privado de la aplicación OAuth y de la cuenta.
+- Es privado de la aplicación y de la cuenta autorizada.
 - No aparece en la interfaz normal de Drive.
 - Está ligado a la cuenta autenticada.
-- Para compartir datos entre Android y web, ambos clientes deben usar el mismo proyecto de Google Cloud y la misma cuenta.
-- No se puede asumir que dos clientes OAuth distintos del mismo proyecto ven automáticamente el mismo `appDataFolder`.
+- Para compartir datos entre Android y web, ambos clientes deben pertenecer al **mismo proyecto de Google Cloud**, usar el scope `https://www.googleapis.com/auth/drive.appdata` y autenticarse con la **misma cuenta Google**.
+- **Supuesto aprobado (2026-12-14):** se da por hecho que Android y web pueden acceder al mismo `appDataFolder` bajo esas condiciones. La sincronización se planifica con este supuesto.
 
-### 3.2. Puerta crítica
+### 3.2. Validación temprana recomendada
 
-Antes de implementar la sincronización completa se debe demostrar con una prueba de concepto:
+Aunque se asume la compatibilidad, al iniciar la implementación se hará una validación temprana (smoke test):
 
 1. La app Android crea `library.json` en `appDataFolder`.
 2. La web, con otro cliente OAuth del mismo proyecto y la misma cuenta, lo lee.
 3. La web lo modifica y Android ve el cambio.
 
-Si la prueba falla, se deben evaluar alternativas antes de continuar:
-
-- Usar un único cliente OAuth cuando sea técnicamente posible.
-- Usar el espacio de aplicación con un backend mínimo, lo que contradice el objetivo actual.
-- Usar otro espacio de Drive con los permisos y la privacidad adecuados.
-- Cambiar el diseño de compartición.
-
-La alternativa elegida requerirá aprobación del usuario.
+Si en la práctica falla, se tratará como incidencia bloqueante de implementación y se propondrá una alternativa antes de continuar. La alternativa elegida requerirá aprobación del usuario.
 
 ## 4. Modelo de sincronización
 

@@ -164,7 +164,7 @@ El detalle de comandos y resultados está en `docs/BUILD.md` y `docs/SEGUIMIENTO
 | Migraciones probadas | `DatabaseSchemaTest` valida la creación del esquema v1 exportado con `MigrationTestHelper`; todavía no existe una migración histórica | Parcial, justificado |
 | Sin sincronización | No hay dependencias ni código de Google Drive | Cumplido |
 | Pruebas y build ejecutados | 59 JVM + 13 unitarias Android + 20 instrumentadas; lint 0 errores y 2 avisos intencionados; `assembleDebug` correcto | Cumplido |
-| Aprobación del usuario | Pendiente | Pendiente |
+| Aprobación del usuario | Aprobada el 2026-12-14 | Cumplido |
 
 La prueba de esquema v1 es honesta: en la entrega de la Fase 2 no se presentó como una migración. La primera migración real (`1 → 2`) se añadió en la ampliación 2b. El detalle de comandos y resultados está en `docs/BUILD.md`, `docs/TESTING.md` y `docs/SEGUIMIENTO.md`.
 
@@ -216,7 +216,7 @@ La prueba de esquema v1 es honesta: en la entrega de la Fase 2 no se presentó c
 | Migración `1 → 2` | `DatabaseSchemaTest` con `MigrationTestHelper` | Cumplido |
 | Contrato JSON v2 validado | Esquema v2 y ejemplo de 7 publicaciones | Cumplido |
 | Pruebas y build ejecutados | 84 JVM + 16 unitarias Android + 21 instrumentadas; lint 0 errores; `assembleDebug` correcto | Cumplido |
-| Aprobación del usuario | Pendiente | Pendiente |
+| Aprobación del usuario | Aprobada el 2026-12-14 | Cumplido |
 
 El detalle de decisiones está en `docs/adr/ADR-0009-colecciones-y-volumenes.md` y en `docs/DECISIONS.md` (D-036 a D-042).
 
@@ -224,11 +224,13 @@ El detalle de decisiones está en `docs/adr/ADR-0009-colecciones-y-volumenes.md`
 
 ## 7. Fase 3 — Autenticación Google y sincronización Drive
 
+**Estado:** Iniciada (2026-12-14). Base tecnica parcial en rama `app/Fase-3-Sincronizacion-Drive`: motor de fusion en `:app:shared` con pruebas. Pendiente auth Google, cliente Drive, metadatos locales, UI y WorkManager.
+
 **Objetivo:** sincronizar la biblioteca entre dispositivos Android mediante `appDataFolder`.
 
 ### Tareas previstas
 
-- Prueba de concepto de `appDataFolder`.
+- Validación temprana (smoke test) de `appDataFolder` entre Android y web.
 - Autenticación Google Android.
 - Cliente OAuth Android.
 - Lectura y escritura del documento JSON.
@@ -237,16 +239,16 @@ El detalle de decisiones está en `docs/adr/ADR-0009-colecciones-y-volumenes.md`
 - Reintentos y WorkManager.
 - Estados de sincronización en la UI.
 - Pruebas con remoto falso.
-- Validación de `appDataFolder` para la futura web.
+- Validación de compatibilidad Android/web del mismo `appDataFolder` (mismo proyecto OAuth y cuenta).
 
 ### Criterios de aceptación
 
-- La biblioteca se sincroniza entre dos instalaciones.
+- La biblioteca se sincroniza entre dos instalaciones Android.
 - Los conflictos conservan ambas versiones.
 - Los borrados se propagan.
 - El modo sin conexión no pierde cambios.
 - Los reintentos son seguros.
-- La prueba de concepto de `appDataFolder` está resuelta.
+- La compatibilidad de `appDataFolder` entre Android y web se valida tempranamente (supuesto aprobado; si falla, se decide alternativa antes de continuar).
 - No hay tokens en logs ni en el repositorio.
 
 ---

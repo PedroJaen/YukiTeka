@@ -41,19 +41,21 @@ Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecue
 | D-033 | El borrado de publicaciones es lógico con `deletedAt`; los tombstones se conservan y no se borran físicamente en esta fase | Aprobada | 2026-12-12 | ADR-0008 |
 | D-034 | Los timestamps se guardan como texto RFC3339 y como columnas `*AtMillis` derivadas; las actualizaciones son monotónicas | Aprobada | 2026-12-12 | ADR-0008 |
 | D-035 | `navigation-compose` se fija en 2.9.8 para mantener `compileSdk 36`; 2.10.2 exige API 37 y arrastra Lifecycle 2.11 | Aprobada | 2026-12-12 | ADR-0002, D-029, `docs/BUILD.md` |
-| D-036 | `PublicationKind` distingue `SINGLE` y `COLLECTION`; idiomas, ediciones y formatos que deban verse como tarjetas independientes son registros separados | En revisión | 2026-12-13 | ADR-0009 |
-| D-037 | Las colecciones usan `PublicationUnit` con `UnitType` `MAIN`/`EXTRA`, `UnitFormat` `PHYSICAL`/`DIGITAL`, propiedad y estado por unidad; los `EXTRA` no cuentan para el total | En revisión | 2026-12-13 | ADR-0009 |
-| D-038 | `totalPublished` es editable y creciente; los volúmenes faltantes se derivan en `CollectionProgress` y no se almacenan | En revisión | 2026-12-13 | ADR-0009 |
-| D-039 | El estado de una colección se deriva de sus unidades con prioridad cerrada y la validación exige que coincida con el resumen | En revisión | 2026-12-13 | ADR-0009 |
-| D-040 | Los especiales separados son `SINGLE` con `collectionId` a una `COLLECTION`; `LibraryValidator` comprueba que la referencia existe y es una colección | En revisión | 2026-12-13 | ADR-0009 |
-| D-041 | El contrato JSON pasa a `schemaVersion 2` y `minReaderVersion 2` con `kind`, `totalPublished`, `units` y `collectionId`; el esquema impide combinaciones inválidas | En revisión | 2026-12-13 | ADR-0009 |
-| D-042 | Room pasa a versión 2 con migración `1 → 2`, columnas `kind`, `totalPublished`, `unitsJson` y `collectionId`, e índices nuevos | En revisión | 2026-12-13 | ADR-0009 |
+| D-036 | `PublicationKind` distingue `SINGLE` y `COLLECTION`; idiomas, ediciones y formatos que deban verse como tarjetas independientes son registros separados | Aprobada | 2026-12-14 | ADR-0009 |
+| D-037 | Las colecciones usan `PublicationUnit` con `UnitType` `MAIN`/`EXTRA`, `UnitFormat` `PHYSICAL`/`DIGITAL`, propiedad y estado por unidad; los `EXTRA` no cuentan para el total | Aprobada | 2026-12-14 | ADR-0009 |
+| D-038 | `totalPublished` es editable y creciente; los volúmenes faltantes se derivan en `CollectionProgress` y no se almacenan | Aprobada | 2026-12-14 | ADR-0009 |
+| D-039 | El estado de una colección se deriva de sus unidades con prioridad cerrada y la validación exige que coincida con el resumen | Aprobada | 2026-12-14 | ADR-0009 |
+| D-040 | Los especiales separados son `SINGLE` con `collectionId` a una `COLLECTION`; `LibraryValidator` comprueba que la referencia existe y es una colección | Aprobada | 2026-12-14 | ADR-0009 |
+| D-041 | El contrato JSON pasa a `schemaVersion 2` y `minReaderVersion 2` con `kind`, `totalPublished`, `units` y `collectionId`; el esquema impide combinaciones inválidas | Aprobada | 2026-12-14 | ADR-0009 |
+| D-042 | Room pasa a versión 2 con migración `1 → 2`, columnas `kind`, `totalPublished`, `unitsJson` y `collectionId`, e índices nuevos | Aprobada | 2026-12-14 | ADR-0009 |
+| D-043 | Se asume que Android y web pueden acceder al mismo `appDataFolder` si usan el mismo proyecto de Google Cloud, el scope `drive.appdata` y la misma cuenta Google; se mantiene una validación temprana en Fase 3 | Aprobada | 2026-12-14 | `docs/SYNC.md` |
+| D-044 | El motor de fusión de sincronización vive en `:app:shared`, usa base local/remoto/última-sincronizada y aplica estrategia conservadora (conflicto ante ambigüedad; fusión por campos solo disjunta) | Aprobada | 2026-12-14 | ADR-0010 |
 
 ## 2. Decisiones pendientes de validación
 
 | ID | Tema | Qué falta |
 |---|---|---|
-| P-001 | `appDataFolder` compartido entre Android y web | Prueba de concepto con la misma cuenta y proyecto |
+| P-001 | `appDataFolder` compartido entre Android y web | Supuesto aprobado por el usuario (2026-12-14); queda validación temprana/smoke test en Fase 3 |
 | P-002 | Mecanismo exacto de concurrencia de Drive | Validar ETag/`If-Match`, `headRevisionId` o alternativa |
 | P-003 | Almacenamiento de portadas embebidas | Diseño en Fase 3 |
 | P-004 | OAuth web con orígenes variables | Resolver en Fases 6 y 7 |

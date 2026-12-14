@@ -9,7 +9,7 @@ El proyecto se compone de dos clientes que compartirán la misma biblioteca medi
 
 La aplicación será gratuita para el usuario y podrá monetizarse mediante publicidad discreta, sin interrumpir la navegación ni la lectura.
 
-> **Estado actual:** Fases 0 y 1 aprobadas; Fase 2 en revisión. Existe estructura Gradle, dominio compartido, contrato JSON con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros y ordenación. La ampliación de colecciones, volúmenes y formatos físico/digital (incluida alta masiva y ordenación de volúmenes) está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. Todavía no hay sincronización con Google Drive. La Fase 2 está pendiente de la revisión del usuario.
+> **Estado actual:** Fases 0, 1 y 2 aprobadas (incluida la ampliación 2b de colecciones). Existe estructura Gradle, dominio compartido, contrato JSON v2 con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros, ordenación, colecciones, alta masiva y ordenación de volúmenes. La Fase 3 (autenticación Google y sincronización con Drive) está iniciada: existe la base del motor de fusión en `:app:shared` con pruebas, pero **no** hay autenticación Google, cliente Drive, UI de sincronización ni WorkManager implementados.
 
 ---
 
@@ -47,8 +47,8 @@ Además de ser una aplicación real, YukiTeka sirve como **demostración prácti
 |---|---|---|
 | 0 | Análisis, arquitectura y documentación | Aprobada |
 | 1 | Estructura Android, dominio y contrato JSON | Aprobada |
-| 2 | Persistencia local Room y CRUD | En revisión |
-| 2b | Colecciones, volúmenes y formatos físico/digital | En revisión |
+| 2 | Persistencia local Room y CRUD | Aprobada |
+| 2b | Colecciones, volúmenes y formatos físico/digital | Aprobada |
 | 3 | Autenticación Google y sincronización Drive | Planificada |
 | 4 | Funcionalidades completas Android | Planificada |
 | 5 | Publicación y AdMob | Planificada |

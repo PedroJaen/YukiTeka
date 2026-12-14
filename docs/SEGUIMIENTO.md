@@ -584,6 +584,104 @@ Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `Pu
 
 ---
 
+## 2026-12-14 — Cierre de Fase 2/2b y planificación de Fase 3
+
+**Estado:** Fase 2 y ampliación 2b aprobadas explícitamente por el usuario. Se inicia planificación de Fase 3 (sin implementación).
+
+### Trabajo realizado
+
+- Se registró la aprobación explícita de Fase 2 y 2b.
+- Se actualizó `README.md` y `docs/ROADMAP.md` para reflejar el estado aprobado.
+- Se inició la planificación de Fase 3 (autenticación Google y sincronización con Drive).
+- Se documentó el supuesto aprobado por el usuario: Android y web compartirán el mismo `appDataFolder` si usan el mismo proyecto Google Cloud, el scope `drive.appdata` y la misma cuenta (D-043). La PoC pasa a validación temprana recomendada.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `README.md` | Estado actual y tabla de fases actualizados |
+| `docs/ROADMAP.md` | Aprobación de Fase 2 y 2b; Fase 3 ajustada al supuesto de `appDataFolder` |
+| `docs/DECISIONS.md` | D-036–D-042 aprobadas; D-043 añadida; P-001 actualizado |
+| `docs/SYNC.md` | Supuesto aprobado y validación temprana de `appDataFolder` |
+| `docs/SEGUIMIENTO.md` | Este registro |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas/build | No aplica (solo documentación/planificación) | N/A |
+
+### Problemas encontrados
+
+- Ninguno.
+
+### Limitaciones conocidas
+
+- La Fase 3 no está implementada. No hay autenticación ni sincronización con Drive.
+- La prueba de concepto de `appDataFolder` (Android + web, mismo proyecto OAuth y cuenta) sigue siendo una puerta crítica sin validar.
+
+### Pendiente
+
+- Aprobar el plan de Fase 3 antes de implementar.
+- Ejecutar la prueba de concepto de `appDataFolder` antes de cerrar el diseño de sincronización.
+
+---
+
+## 2026-12-14 — Fase 3: inicio de base técnica de sincronización
+
+**Estado:** Fase 3 iniciada en la rama `app/Fase-3-Sincronizacion-Drive`. Implementada solo la base del motor de fusión en `:app:shared`; no hay integración con Drive/auth/UI.
+
+### Trabajo realizado
+
+- Se creó la rama `app/Fase-3-Sincronizacion-Drive` desde `main`.
+- Se añadió ADR-0010 con la estrategia conservadora del motor de fusión.
+- Se añadieron modelos de sincronización compartidos (`SyncState`, `RemoteDocumentRef`, `SyncMetadata`, `RemoteLibrarySnapshot`, `MergeResult`, etc.).
+- Se implementó `LibraryMergeEngine` en `:app:shared` para fusionar biblioteca local/remota con base de última sincronización.
+- Se añadieron pruebas JVM del motor de fusión (conflictos, tombstones, fusión por campos disjuntos, casos sin base).
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/sync/SyncModels.kt` | Modelos de estado/resultado de sincronización |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/sync/LibraryMergeEngine.kt` | Motor de fusión conservadora |
+| `mobile/app/shared/src/test/kotlin/com/yukiteka/shared/sync/LibraryMergeEngineTest.kt` | Pruebas del motor |
+| `docs/adr/ADR-0010-motor-sincronizacion.md` | Decisión de estrategia de fusión |
+| `docs/DECISIONS.md` | D-044 añadida |
+| `docs/TESTING.md` | Totales y sección de Fase 3 actualizados |
+| `README.md` | Estado real actualizado |
+| `docs/SEGUIMIENTO.md` | Este registro |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas compartidas | `.\gradlew.bat :app:shared:test` (desde `mobile/`) | 99 pruebas, 0 fallos |
+
+No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo cambios en `:app:android`.
+
+### Problemas encontrados
+
+- Ninguno.
+
+### Limitaciones conocidas
+
+- No hay autenticación Google ni cliente Drive.
+- No hay persistencia local de metadatos de sincronización (fileId/etag/checksum/última instantánea).
+- No hay servicio de sincronización Android, WorkManager ni UI de estado.
+- El motor no realiza I/O; la integración real con Drive y la política de reintentos quedan pendientes.
+- La validación temprana de `appDataFolder` con credenciales reales sigue pendiente.
+
+### Pendiente
+
+- Definir/implementar almacenamiento local de metadatos de sync y snapshot base.
+- Añadir interfaz de remoto falso y servicio de sincronización.
+- Implementar auth Google y cliente Drive (requiere configuración OAuth fuera del repo).
+- Añadir UI/estado de sincronización y WorkManager.
+- Ejecutar pruebas Android completas cuando haya cambios Android.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown
