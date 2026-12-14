@@ -224,7 +224,7 @@ El detalle de decisiones está en `docs/adr/ADR-0009-colecciones-y-volumenes.md`
 
 ## 7. Fase 3 — Autenticación Google y sincronización Drive
 
-**Estado:** Iniciada (2026-12-14). Base tecnica parcial en rama `app/Fase-3-Sincronizacion-Drive`: motor de fusion en `:app:shared` con pruebas. Pendiente auth Google, cliente Drive, metadatos locales, UI y WorkManager.
+**Estado:** Iniciada (2026-12-14, rama `app/Fase-3-Sincronizacion-Drive`). Implementado: motor de fusión/orquestador en `:app:shared` (tests), store local de metadatos/snapshot, coordinador Android, gateway remoto local para pruebas manuales, gateway Drive `appDataFolder` por REST (mock HTTP) y flujo de autorización Google Identity (`drive.appdata`) en UI Android. Pendiente: smoke test real D-043 con cuenta/Drive (Android y compatibilidad web), validación real de sync entre 2 instalaciones Android, manejo completo de errores/reintentos, copias de seguridad/conflictos en UI, WorkManager y cierre de criterios de fase.
 
 **Objetivo:** sincronizar la biblioteca entre dispositivos Android mediante `appDataFolder`.
 
