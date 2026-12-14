@@ -729,7 +729,40 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 - Ejecutar suite Android completa (`:app:android:testDebugUnitTest`) cuando se confirmen más cambios Android.
 - Implementar gateway Drive (real) y auth Google con configuración externa.
 - Añadir servicio Android/WorkManager y UI de estado de sync.
-- Añadir pruebas de integración de sync con remoto falso a nivel Android.
+- Añadir pruebas de integración de sync con remoto falso a nivel Android (coordinador ya cubierto con fakes; falta integración Room/servicio).
+
+---
+
+## 2026-12-14 — Fase 3: coordinador Android testeable (slice 3)
+
+**Estado:** Implementado en `app/Fase-3-Sincronizacion-Drive`.
+
+### Trabajo realizado
+
+- Se extrajo `LocalLibrarySyncStore` para desacoplar `AndroidSyncCoordinator` de Room.
+- `RoomPublicationRepository` implementa `LocalLibrarySyncStore`.
+- Se añadió `AndroidSyncCoordinatorTest` (fake local + fake remoto + `FileSyncStateStore` real) cubriendo subida inicial y descarga remota.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/LocalLibrarySyncStore.kt` | Contrato local para snapshot/replace |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/AndroidSyncCoordinator.kt` | Depende de interfaz local |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/RoomPublicationRepository.kt` | Implementa contrato |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/data/sync/AndroidSyncCoordinatorTest.kt` | Pruebas JVM |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Coordinador sync Android | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.AndroidSyncCoordinatorTest" --console=plain --no-daemon` (desde `mobile/`) | 2 pruebas, 0 fallos |
+
+### Limitaciones conocidas
+
+- No hay gateway Drive real ni auth Google.
+- No hay UI/WorkManager/servicio de sync expuesto.
+- No se ejecutó la suite Android completa.
 
 ---
 

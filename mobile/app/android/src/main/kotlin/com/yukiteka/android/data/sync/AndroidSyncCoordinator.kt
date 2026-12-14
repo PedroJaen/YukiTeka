@@ -1,7 +1,5 @@
 ﻿package com.yukiteka.android.data.sync
 
-import com.yukiteka.android.data.RoomPublicationRepository
-import com.yukiteka.shared.sync.SyncMetadata
 import com.yukiteka.shared.sync.SyncOrchestrator
 import com.yukiteka.shared.sync.SyncRemoteGateway
 import com.yukiteka.shared.sync.SyncRequest
@@ -11,7 +9,7 @@ import java.time.Instant
 import java.util.UUID
 
 class AndroidSyncCoordinator(
-    private val repository: RoomPublicationRepository,
+    private val localStore: LocalLibrarySyncStore,
     private val remote: SyncRemoteGateway,
     private val stateStore: SyncStateStore,
     private val deviceIdProvider: () -> String = { "android" },
@@ -24,7 +22,7 @@ class AndroidSyncCoordinator(
         val now = nowProvider()
         val metadata = stateStore.readMetadata()
         val libraryId = metadata?.libraryId ?: libraryIdProvider()
-        val local = repository.snapshotLibrary(
+        val local = localStore.snapshotLibrary(
             libraryId = libraryId,
             createdAt = metadata?.lastSyncedAt ?: now,
             now = now,
@@ -36,7 +34,7 @@ class AndroidSyncCoordinator(
                 nowEpochMillis = now.toEpochMilli(),
             ),
         )
-        repository.replaceAll(result.merged.publications)
+        localStore.replaceAll(result.merged.publications)
         // Ensure metadata keeps libraryId if it was newly created.
         if (result.metadata.libraryId == null) {
             stateStore.writeMetadata(result.metadata.copy(libraryId = libraryId))

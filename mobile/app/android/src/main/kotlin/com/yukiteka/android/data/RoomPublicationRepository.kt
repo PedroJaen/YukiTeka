@@ -1,6 +1,7 @@
 package com.yukiteka.android.data
 
 import com.yukiteka.android.data.local.PublicationDao
+import com.yukiteka.android.data.sync.LocalLibrarySyncStore
 import com.yukiteka.shared.model.LibraryDocument
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.query.PublicationQuery
@@ -11,7 +12,7 @@ import java.time.Instant
 
 class RoomPublicationRepository(
     private val dao: PublicationDao,
-) : PublicationRepository {
+) : PublicationRepository, LocalLibrarySyncStore {
     override fun observe(query: PublicationQuery): Flow<List<Publication>> =
         dao.observeRaw(PublicationQuerySql.build(query))
             .map { entities -> entities.map { it.toDomain() } }
@@ -26,7 +27,7 @@ class RoomPublicationRepository(
         dao.upsert(publication.toEntity())
     }
 
-    suspend fun snapshotLibrary(
+    override suspend fun snapshotLibrary(
         libraryId: String,
         createdAt: Instant,
         now: Instant,
@@ -40,7 +41,7 @@ class RoomPublicationRepository(
         )
     }
 
-    suspend fun replaceAll(publications: List<Publication>) {
+    override suspend fun replaceAll(publications: List<Publication>) {
         dao.replaceAll(publications.map { it.toEntity() })
     }
 }

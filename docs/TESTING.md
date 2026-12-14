@@ -316,6 +316,7 @@ Ejecutado realmente el 2026-12-14 en la rama `app/Fase-3-Sincronizacion-Drive`:
 | Orquestación de sync con remoto falso y store falso | `SyncOrchestratorTest` | 4 pruebas, 0 fallos |
 | Regresión de dominio/JSON/validación compartida | `:app:shared:test` | 103 pruebas, 0 fallos |
 | Store local de metadatos/snapshot (Android) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.FileSyncStateStoreTest` | 3 pruebas, 0 fallos |
+| Coordinador sync Android (fake local/remote + store real) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.AndroidSyncCoordinatorTest` | 2 pruebas, 0 fallos |
 
 Casos cubiertos por `LibraryMergeEngineTest`:
 
