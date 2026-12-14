@@ -69,4 +69,21 @@ class FileSyncStateStoreTest {
         assertNull(store.readMetadata())
         assertNull(store.readLastSyncedSnapshot())
     }
+
+    @Test
+    fun backupSnapshotIsWritten() = runBlocking {
+        val dir = createTempDirectory().toFile()
+        val store = FileSyncStateStore(dir)
+        val doc = LibraryDocument(
+            libraryId = "lib-1",
+            createdAt = now,
+            updatedAt = now,
+            publications = emptyList(),
+        )
+
+        store.writeBackupSnapshot(doc, "pre-sync-123")
+
+        val backup = File(dir, "backups/pre-sync-123.json")
+        assertEquals(true, backup.exists())
+    }
 }

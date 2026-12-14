@@ -43,6 +43,12 @@ class FileSyncStateStore(
         }
         snapshotFile.writeText(LibraryJson.encode(document))
     }
+
+    override suspend fun writeBackupSnapshot(document: LibraryDocument, name: String) {
+        val backupsDir = File(directory, "backups").also { it.mkdirs() }
+        val safeName = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        File(backupsDir, "$safeName.json").writeText(LibraryJson.encode(document))
+    }
 }
 
 @Serializable

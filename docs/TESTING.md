@@ -315,12 +315,12 @@ Ejecutado realmente el 2026-12-14 en la rama `app/Fase-3-Sincronizacion-Drive`:
 | Fusión local/remoto/base con conflictos y tombstones | `LibraryMergeEngineTest` | 12 pruebas, 0 fallos |
 | Orquestación de sync con remoto falso y store falso | `SyncOrchestratorTest` | 4 pruebas, 0 fallos |
 | Regresión de dominio/JSON/validación compartida | `:app:shared:test` | 103 pruebas, 0 fallos |
-| Store local de metadatos/snapshot (Android) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.FileSyncStateStoreTest` | 3 pruebas, 0 fallos |
+| Store local de metadatos/snapshot (Android) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.FileSyncStateStoreTest` | 4 pruebas, 0 fallos |
 | Coordinador sync Android (fake local/remote + store real) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.AndroidSyncCoordinatorTest` | 2 pruebas, 0 fallos |
 | Gateway remoto local de archivo (debug/manual) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.JsonFileSyncRemoteGatewayTest` | 2 pruebas, 0 fallos |
 | Gateway remoto local de archivo (debug/manual) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.JsonFileSyncRemoteGatewayTest` | 2 pruebas, 0 fallos |
 | Gateway Drive appDataFolder (mock HTTP, sin Google real) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.DriveAppDataRemoteGatewayTest` | 2 pruebas, 0 fallos |
-| Suite sync Android (todas las pruebas del paquete sync) | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*"` | 9 pruebas, 0 fallos |
+| Suite sync Android (todas las pruebas del paquete sync) | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*"` | 10 pruebas, 0 fallos |
 | Compilación con Google Identity/Play Services Auth | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` (desde `mobile/`) | **BUILD SUCCESSFUL** |
 
 Casos cubiertos por `LibraryMergeEngineTest`:

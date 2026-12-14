@@ -12,6 +12,7 @@ interface SyncStateStore {
     suspend fun writeMetadata(metadata: SyncMetadata)
     suspend fun readLastSyncedSnapshot(): LibraryDocument?
     suspend fun writeLastSyncedSnapshot(document: LibraryDocument?)
+    suspend fun writeBackupSnapshot(document: LibraryDocument, name: String) {}
 }
 
 data class SyncRequest(

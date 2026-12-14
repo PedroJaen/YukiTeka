@@ -27,6 +27,8 @@ class AndroidSyncCoordinator(
             createdAt = metadata?.lastSyncedAt ?: now,
             now = now,
         )
+        // Safety backup of local state before applying a merged result.
+        stateStore.writeBackupSnapshot(local, "pre-sync-${now.toEpochMilli()}")
         val result = orchestrator.sync(
             SyncRequest(
                 local = local,

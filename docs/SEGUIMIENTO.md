@@ -807,6 +807,31 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 
 ---
 
+## 2026-12-14 — Fase 3: backup local y manejo básico de errores Drive (slice 7)
+
+**Estado:** Implementado en `app/Fase-3-Sincronizacion-Drive`.
+
+### Trabajo realizado
+
+- Backup local automático antes de aplicar sync (`FileSyncStateStore.writeBackupSnapshot`, `pre-sync-<timestamp>.json`).
+- `DriveHttpException` tipada; en 401/403 la UI limpia token para forzar nueva autorización.
+- Prueba añadida de backup en `FileSyncStateStoreTest`.
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Compilación Android debug | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` (desde `mobile/`) | **BUILD SUCCESSFUL** |
+| Pruebas sync Android | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*" --console=plain --no-daemon` | **BUILD SUCCESSFUL** (10 pruebas, 0 fallos) |
+
+### Limitaciones conocidas
+
+- No hay smoke test real Drive/cuenta (D-043).
+- No hay reintentos/backoff, ni manejo específico 409/429/5xx.
+- WorkManager pendiente.
+
+---
+
 ## 2026-12-14 — Fase 3: sync local manual sin Drive (slice 4, opción 1)
 
 **Estado:** Implementado en `app/Fase-3-Sincronizacion-Drive`. Sin Google Drive/auth.

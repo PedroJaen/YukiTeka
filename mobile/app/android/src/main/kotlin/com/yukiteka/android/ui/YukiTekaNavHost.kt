@@ -67,7 +67,7 @@ fun YukiTekaNavHost(
                     }.onSuccess { token ->
                         if (!token.isNullOrBlank()) {
                             container.accessTokenProvider.setAccessToken(token)
-                            viewModel.syncDriveNow()
+                            viewModel.syncDriveNow(onAuthError = { container.accessTokenProvider.setAccessToken(null) })
                         }
                     }
                 }
@@ -95,7 +95,7 @@ fun YukiTekaNavHost(
                                 val token = authResult.accessToken
                                 if (!token.isNullOrBlank()) {
                                     container.accessTokenProvider.setAccessToken(token)
-                                    viewModel.syncDriveNow()
+                                    viewModel.syncDriveNow(onAuthError = { container.accessTokenProvider.setAccessToken(null) })
                                 } else {
                                     val pending = authResult.pendingIntent ?: return@onSuccess
                                     authLauncher.launch(
@@ -105,7 +105,7 @@ fun YukiTekaNavHost(
                             }
                             .onFailure {
                                 // Surface through normal sync status by attempting sync (will fail with clear message).
-                                viewModel.syncDriveNow()
+                                viewModel.syncDriveNow(onAuthError = { container.accessTokenProvider.setAccessToken(null) })
                             }
                     }
                 },

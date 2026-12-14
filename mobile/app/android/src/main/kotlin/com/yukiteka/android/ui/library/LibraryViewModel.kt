@@ -134,16 +134,22 @@ class LibraryViewModel(
         syncState.update { it.copy(status = null) }
     }
 
-    fun syncDriveNow() {
+    fun syncDriveNow(onAuthError: () -> Unit = {}) {
         val coordinator = driveSyncCoordinator ?: return
         if (syncState.value.isDriveSyncing) return
         viewModelScope.launch {
             syncState.update { it.copy(isDriveSyncing = true, driveStatus = null) }
-            val status = runCatching { coordinator.sync() }
-                .fold(
-                    onSuccess = { SyncStatusMessage(success = true, conflicts = it.conflicts) },
-                    onFailure = { SyncStatusMessage(success = false) },
-                )
+            val result = runCatching { coordinator.sync() }
+            if (result.isFailure) {
+                val error = result.exceptionOrNull()
+                if (error is com.yukiteka.android.data.sync.DriveHttpException && error.statusCode in listOf(401, 403)) {
+                    onAuthError()
+                }
+            }
+            val status = result.fold(
+                onSuccess = { SyncStatusMessage(success = true, conflicts = it.conflicts) },
+                onFailure = { SyncStatusMessage(success = false) },
+            )
             syncState.update { it.copy(isDriveSyncing = false, driveStatus = status) }
         }
     }

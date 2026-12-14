@@ -161,7 +161,7 @@ class DriveAppDataRemoteGateway(
     private fun errorHttp(connection: HttpURLConnection): Nothing {
         val code = connection.responseCode
         val message = runCatching { connection.errorStream?.bufferedReader()?.use(BufferedReader::readText) }.getOrNull()
-        throw IllegalStateException("Drive request failed with HTTP $code${if (message.isNullOrBlank()) "" else ": $message"}")
+        throw DriveHttpException(code, "Drive request failed with HTTP $code${if (message.isNullOrBlank()) "" else ": $message"}")
     }
 
     private fun HttpURLConnection.readBody(): String {
