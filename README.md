@@ -9,7 +9,7 @@ El proyecto se compone de dos clientes que compartirán la misma biblioteca medi
 
 La aplicación será gratuita para el usuario y podrá monetizarse mediante publicidad discreta, sin interrumpir la navegación ni la lectura.
 
-> **Estado actual:** Fases 0 y 1 aprobadas; Fase 2 en revisión. Existe estructura Gradle, dominio compartido, contrato JSON con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros y ordenación. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. Todavía no hay sincronización con Google Drive. La Fase 2 está pendiente de la revisión del usuario.
+> **Estado actual:** Fases 0 y 1 aprobadas; Fase 2 en revisión. Existe estructura Gradle, dominio compartido, contrato JSON con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros y ordenación. La ampliación de colecciones, volúmenes y formatos físico/digital (incluida alta masiva y ordenación de volúmenes) está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. Todavía no hay sincronización con Google Drive. La Fase 2 está pendiente de la revisión del usuario.
 
 ---
 

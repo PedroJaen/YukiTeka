@@ -138,11 +138,12 @@ Pendiente para fases posteriores:
 
 ### Ampliación 2b — Colecciones, volúmenes y formatos
 
-Ejecutado realmente el 2026-12-13 en la rama `app/Modelo-Colecciones`:
+Ejecutado realmente el 2026-12-13 en la rama `app/Modelo-Colecciones` (base de colecciones) y actualizado el 2026-12-14 con mejoras de UX de volúmenes:
 
 | Comprobación | Método | Resultado |
 |---|---|---|
 | Progreso, faltantes y resumen de estado | `CollectionProgressTest` | 4 pruebas, 0 fallos |
+| Orden canónico de unidades | `PublicationUnitOrderTest` | 3 pruebas, 0 fallos |
 | Validación de colecciones y unidades | `PublicationValidatorTest` | 26 pruebas, 0 fallos |
 | Servicio con estado y propiedad por unidad | `PublicationServiceTest` | 12 pruebas, 0 fallos |
 | Referencias `collectionId` | `LibraryValidatorTest` | 5 pruebas, 0 fallos |
@@ -151,12 +152,13 @@ Ejecutado realmente el 2026-12-13 en la rama `app/Modelo-Colecciones`:
 | Búsqueda por etiquetas de unidades | `PublicationSearchTextTest` | 4 pruebas, 0 fallos |
 | Mapper con unidades y `collectionId` | `PublicationMapperTest` | 7 pruebas, 0 fallos |
 | SQL con filtro de colección | `PublicationQuerySqlTest` | 7 pruebas, 0 fallos |
+| Alta masiva y orden de unidades en formulario | `UnitFormOrderingTest` | 5 pruebas, 0 fallos |
 | Esquema v2 y migración `1 → 2` | `DatabaseSchemaTest` con `MigrationTestHelper` | 2 pruebas, 0 fallos |
-| UI de colección y selector | `PublicationEditScreenTest`, `PublicationDetailScreenTest`, `LibraryScreenTest` | 11 pruebas, 0 fallos |
+| UI de colección y selector | `PublicationEditScreenTest`, `PublicationDetailScreenTest`, `LibraryScreenTest` | 13 pruebas, 0 fallos |
 | Lint | `:app:android:lintDebug` | 0 errores, 2 avisos intencionados |
 | Build de depuración | `:app:android:assembleDebug` | APK generado |
 
-Total real: 84 pruebas JVM de `:app:shared`, 16 pruebas unitarias Android y 21 pruebas instrumentadas, todas en verde (0 fallos, 0 omitidas).
+Total real: 87 pruebas JVM de `:app:shared`, 21 pruebas unitarias Android y 23 pruebas instrumentadas, todas en verde (0 fallos, 0 omitidas).
 
 Casos cubiertos:
 
@@ -167,6 +169,9 @@ Casos cubiertos:
 - Un especial separado conserva su `collectionId` en dominio, JSON y Room.
 - La migración `1 → 2` conserva las filas existentes como publicaciones sueltas y añade `kind`, `totalPublished`, `unitsJson` y `collectionId`.
 - La UI permite elegir tipo, editar unidades, aplicar estado masivo y seleccionar la colección de un especial.
+- El formulario permite añadir varios volúmenes principales de una vez y numera consecutivamente desde el siguiente número disponible.
+- La cabecera de cada unidad muestra la etiqueta (`label`) introducida por el usuario.
+- Las unidades se muestran ordenadas: `MAIN` numéricos primero y `EXTRA` después por texto (sin distinción de mayúsculas/minúsculas en la comparación principal).
 
 ### Fase 3
 

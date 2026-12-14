@@ -511,6 +511,79 @@ Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `Pu
 
 ---
 
+## 2026-12-14 — Ampliación 2b: alta masiva y ordenación de volúmenes
+
+**Estado:** Mejoras de UX implementadas y verificadas en la rama `app/Modelo-Colecciones`. Pendiente de revisión y aprobación antes de iniciar la Fase 3. No hay push ni merge.
+
+### Trabajo realizado
+
+- Se añadió `PublicationUnitOrder` en `:app:shared` para ordenar unidades de forma canónica: `MAIN` numéricos primero, `MAIN` no numéricos después y `EXTRA` al final por texto (comparación principal sin distinguir mayúsculas/minúsculas).
+- Se añadió `UnitFormOrdering` en Android para reutilizar la misma regla en el formulario y generar etiquetas consecutivas.
+- El formulario de colecciones permite añadir varios volúmenes principales de una vez mediante un diálogo con cantidad (1–500), numerándolos desde el siguiente volumen principal disponible.
+- La cabecera de cada unidad en el editor muestra la etiqueta real (`label`) en lugar del índice de la lista.
+- El editor y el detalle muestran las unidades ordenadas con la regla canónica.
+- Se añadieron cadenas en inglés y español para la alta masiva.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/model/PublicationUnitOrder.kt` | Orden canónico de unidades |
+| `mobile/app/shared/src/test/kotlin/com/yukiteka/shared/model/PublicationUnitOrderTest.kt` | Pruebas del orden |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/edit/UnitFormOrdering.kt` | Alta masiva y orden en formulario |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/ui/edit/UnitFormOrderingTest.kt` | Pruebas de alta masiva/orden |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/edit/PublicationEditScreen.kt` | Diálogo de alta masiva, orden y cabecera por `label` |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/detail/PublicationDetailScreen.kt` | Orden de unidades en detalle |
+| `mobile/app/android/src/main/res/values/strings.xml` | Textos de alta masiva y etiqueta |
+| `mobile/app/android/src/main/res/values-es/strings.xml` | Equivalentes en español |
+| `mobile/app/android/src/androidTest/kotlin/com/yukiteka/android/ui/edit/PublicationEditScreenTest.kt` | Cobertura de cabecera por etiqueta y acción de alta masiva |
+| `docs/TESTING.md` | Totales y casos cubiertos actualizados |
+| `README.md` | Estado actual actualizado |
+| `docs/SEGUIMIENTO.md` | Este registro |
+
+### Comprobaciones ejecutadas
+
+Todos los comandos se ejecutaron desde `mobile/`.
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas de dominio y contrato | `.\gradlew.bat :app:shared:test` | 87 pruebas, 0 fallos |
+| Pruebas unitarias Android | `.\gradlew.bat :app:android:testDebugUnitTest` | 21 pruebas, 0 fallos |
+| Pruebas instrumentadas | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 23 pruebas en AVD `Medium_Phone_API_37.0`, 0 fallos |
+| Lint | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
+| Build de depuración | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
+
+Desglose JVM: `JsonSchemaValidationTest` 7, `LibraryJsonTest` 13, `CollectionProgressTest` 4, `PublicationUnitOrderTest` 3, `PublicationSearchTextTest` 4, `SearchNormalizerTest` 7, `PublicationServiceTest` 12, `IdentifiersTest` 6, `LibraryValidatorTest` 5, `PublicationValidatorTest` 26.
+
+Desglose Android: `BuildConfigurationTest` 2, `PublicationMapperTest` 7, `PublicationQuerySqlTest` 7 y `UnitFormOrderingTest` 5.
+
+Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `PublicationDaoTest` 7, `LibraryScreenTest` 4, `PublicationDetailScreenTest` 3 y `PublicationEditScreenTest` 6.
+
+### Problemas encontrados y resoluciones
+
+| Problema | Resolución |
+|---|---|
+| La prueba instrumentada de alta masiva era frágil al interactuar con el diálogo en Compose | Se mantuvo la lógica cubierta por pruebas JVM (`UnitFormOrderingTest`) y se dejó una prueba instrumentada que verifica la presencia de la acción de alta masiva en colecciones |
+
+### Limitaciones conocidas
+
+- No existe sincronización con Google Drive ni autenticación.
+- No existe proyecto web; `web/` solo contiene documentación.
+- No hay prueba automatizada de paridad de claves entre inglés y español.
+- La portada se edita como URL y se persiste, pero no se renderiza como imagen.
+- Los campos personalizados se conservan y se muestran en el detalle, pero no se editan desde el formulario.
+- La búsqueda no aplica tokenización lingüística avanzada.
+- Las unidades se ordenan en la UI; el orden almacenado no se reescribe automáticamente hasta que se guarda la colección.
+- La prueba de interfaz de alta masiva comprueba la acción visible; el flujo completo del diálogo queda cubierto por lógica JVM.
+
+### Pendiente
+
+- Revisión y aprobación explícita de la ampliación por parte del usuario.
+- No iniciar la Fase 3 hasta la aprobación.
+- Merge a `main` solo con autorización individual.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown
