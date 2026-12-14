@@ -318,7 +318,9 @@ Ejecutado realmente el 2026-12-14 en la rama `app/Fase-3-Sincronizacion-Drive`:
 | Store local de metadatos/snapshot (Android) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.FileSyncStateStoreTest` | 3 pruebas, 0 fallos |
 | Coordinador sync Android (fake local/remote + store real) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.AndroidSyncCoordinatorTest` | 2 pruebas, 0 fallos |
 | Gateway remoto local de archivo (debug/manual) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.JsonFileSyncRemoteGatewayTest` | 2 pruebas, 0 fallos |
-| Suite sync Android (todas las pruebas del paquete sync) | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*"` | 7 pruebas, 0 fallos |
+| Gateway remoto local de archivo (debug/manual) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.JsonFileSyncRemoteGatewayTest` | 2 pruebas, 0 fallos |
+| Gateway Drive appDataFolder (mock HTTP, sin Google real) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.DriveAppDataRemoteGatewayTest` | 2 pruebas, 0 fallos |
+| Suite sync Android (todas las pruebas del paquete sync) | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*"` | 9 pruebas, 0 fallos |
 
 Casos cubiertos por `LibraryMergeEngineTest`:
 

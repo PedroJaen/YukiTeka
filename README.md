@@ -9,7 +9,7 @@ El proyecto se compone de dos clientes que compartirán la misma biblioteca medi
 
 La aplicación será gratuita para el usuario y podrá monetizarse mediante publicidad discreta, sin interrumpir la navegación ni la lectura.
 
-> **Estado actual:** Fases 0, 1 y 2 aprobadas (incluida la ampliación 2b de colecciones). Existe estructura Gradle, dominio compartido, contrato JSON v2 con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros, ordenación, colecciones, alta masiva y ordenación de volúmenes. La Fase 3 (autenticación Google y sincronización con Drive) está iniciada: existe motor de fusión + orquestador en `:app:shared`, store local de metadatos/snapshot, gateway remoto local de archivo para pruebas manuales y botón manual de sincronización local en Android (sin Drive); **no** hay autenticación Google, cliente Drive real ni WorkManager implementados.
+> **Estado actual:** Fases 0, 1 y 2 aprobadas (incluida la ampliación 2b de colecciones). Existe estructura Gradle, dominio compartido, contrato JSON v2 con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros, ordenación, colecciones, alta masiva y ordenación de volúmenes. La Fase 3 (autenticación Google y sincronización con Drive) está iniciada: existe motor de fusión + orquestador en `:app:shared`, store local de metadatos/snapshot, gateway remoto local para pruebas manuales, botón manual de sincronización local y un gateway Drive `appDataFolder` por HTTP (sin OAuth/config real, probado con mock HTTP); **no** hay autenticación Google configurada, integración Drive validada con cuenta real ni WorkManager implementados.
 
 ---
 

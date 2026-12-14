@@ -727,9 +727,43 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 ### Pendiente
 
 - Ejecutar suite Android completa (`:app:android:testDebugUnitTest`) cuando se confirmen más cambios Android.
-- Implementar gateway Drive (real) y auth Google con configuración externa.
+- Configurar OAuth Google / proveedor de token real y validar `DriveAppDataRemoteGateway` contra Drive real (smoke test appDataFolder).
 - Añadir WorkManager/automatización de sync y mejorar UI de estado/errores.
 - Añadir pruebas de integración de sync con Room (instrumentadas o Robolectric) si se incorpora.
+
+---
+
+## 2026-12-14 — Fase 3: gateway Drive appDataFolder (slice 5, sin OAuth real)
+
+**Estado:** Implementado en `app/Fase-3-Sincronizacion-Drive`. No validado contra Google Drive real.
+
+### Trabajo realizado
+
+- Se añadió `AccessTokenProvider` y `DriveAppDataRemoteGateway` (REST Drive v3, `appDataFolder`) con soporte de lectura/creación/actualización de `library.json`.
+- Se añadieron pruebas JVM con servidor HTTP local (mock) para lectura vacía y creación+lectura.
+- No se añadieron secretos ni configuración OAuth.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/AccessTokenProvider.kt` | Contrato de token |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/DriveAppDataRemoteGateway.kt` | Gateway Drive por REST |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/data/sync/DriveAppDataRemoteGatewayTest.kt` | Pruebas mock HTTP |
+| `docs/TESTING.md`, `docs/SEGUIMIENTO.md`, `README.md` | Estado real |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Prueba gateway Drive (mock) | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.DriveAppDataRemoteGatewayTest" --console=plain --no-daemon` (desde `mobile/`) | **BUILD SUCCESSFUL** (2 pruebas, 0 fallos) |
+| Suite sync Android | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*" --console=plain --no-daemon` | **BUILD SUCCESSFUL** (9 pruebas, 0 fallos) |
+
+### Limitaciones conocidas
+
+- No hay OAuth/configuración Google Cloud ni token real; no se ha probado contra Drive real.
+- Falta manejo completo de errores reales (401/403/409/429/5xx, reintentos, refresco de token).
+- No está cableado en UI/DI (sigue activo el gateway local de pruebas manuales).
 
 ---
 
