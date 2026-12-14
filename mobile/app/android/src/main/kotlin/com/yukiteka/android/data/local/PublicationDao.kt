@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
+import androidx.room.Transaction
 import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
 
@@ -21,4 +22,23 @@ interface PublicationDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: PublicationEntity)
+
+    @Query("SELECT * FROM publications")
+    suspend fun findAll(): List<PublicationEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(entities: List<PublicationEntity>)
+
+    @Query("DELETE FROM publications WHERE id NOT IN (:ids)")
+    suspend fun deleteMissing(ids: List<String>)
+
+    @Transaction
+    suspend fun replaceAll(entities: List<PublicationEntity>) {
+        upsertAll(entities)
+        if (entities.isEmpty()) {
+            deleteMissing(emptyList())
+        } else {
+            deleteMissing(entities.map { it.id })
+        }
+    }
 }

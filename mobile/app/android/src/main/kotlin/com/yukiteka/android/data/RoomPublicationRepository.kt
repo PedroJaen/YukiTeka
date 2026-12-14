@@ -1,11 +1,13 @@
 package com.yukiteka.android.data
 
 import com.yukiteka.android.data.local.PublicationDao
+import com.yukiteka.shared.model.LibraryDocument
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.query.PublicationQuery
 import com.yukiteka.shared.repository.PublicationRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Instant
 
 class RoomPublicationRepository(
     private val dao: PublicationDao,
@@ -22,5 +24,23 @@ class RoomPublicationRepository(
 
     override suspend fun save(publication: Publication) {
         dao.upsert(publication.toEntity())
+    }
+
+    suspend fun snapshotLibrary(
+        libraryId: String,
+        createdAt: Instant,
+        now: Instant,
+    ): LibraryDocument {
+        val publications = dao.findAll().map { it.toDomain() }
+        return LibraryDocument(
+            libraryId = libraryId,
+            createdAt = createdAt,
+            updatedAt = publications.maxOfOrNull { it.updatedAt } ?: now,
+            publications = publications,
+        )
+    }
+
+    suspend fun replaceAll(publications: List<Publication>) {
+        dao.replaceAll(publications.map { it.toEntity() })
     }
 }

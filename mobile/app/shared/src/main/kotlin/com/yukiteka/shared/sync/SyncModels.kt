@@ -22,6 +22,7 @@ data class RemoteDocumentRef(
 
 data class SyncMetadata(
     val deviceId: String,
+    val libraryId: String? = null,
     val lastSyncedAt: Instant? = null,
     val lastRemote: RemoteDocumentRef = RemoteDocumentRef(),
     val lastSyncedDocumentChecksum: String? = null,

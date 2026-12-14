@@ -42,6 +42,7 @@ class SyncOrchestrator(
 
         val newMetadata = metadata.copy(
             deviceId = request.deviceId,
+            libraryId = request.local.libraryId,
             lastSyncedAt = now,
             lastRemote = remoteRef ?: metadata.lastRemote,
             lastSyncedDocumentChecksum = mergedWithChecksum.checksum?.value,

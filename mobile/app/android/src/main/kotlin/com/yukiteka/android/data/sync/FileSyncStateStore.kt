@@ -44,6 +44,7 @@ class FileSyncStateStore(
 @Serializable
 private data class SyncMetadataDto(
     val deviceId: String,
+    val libraryId: String? = null,
     val lastSyncedAt: String? = null,
     val lastRemoteFileId: String? = null,
     val lastRemoteEtag: String? = null,
@@ -53,6 +54,7 @@ private data class SyncMetadataDto(
 ) {
     fun toDomain(): SyncMetadata = SyncMetadata(
         deviceId = deviceId,
+        libraryId = libraryId,
         lastSyncedAt = lastSyncedAt?.let(Instant::parse),
         lastRemote = RemoteDocumentRef(
             fileId = lastRemoteFileId,
@@ -66,6 +68,7 @@ private data class SyncMetadataDto(
     companion object {
         fun from(value: SyncMetadata): SyncMetadataDto = SyncMetadataDto(
             deviceId = value.deviceId,
+            libraryId = value.libraryId,
             lastSyncedAt = value.lastSyncedAt?.toString(),
             lastRemoteFileId = value.lastRemote.fileId,
             lastRemoteEtag = value.lastRemote.etag,
