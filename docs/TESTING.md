@@ -315,7 +315,7 @@ Ejecutado realmente el 2026-12-14 en la rama `app/Fase-3-Sincronizacion-Drive`:
 | Fusión local/remoto/base con conflictos y tombstones | `LibraryMergeEngineTest` | 12 pruebas, 0 fallos |
 | Orquestación de sync con remoto falso y store falso | `SyncOrchestratorTest` | 4 pruebas, 0 fallos |
 | Regresión de dominio/JSON/validación compartida | `:app:shared:test` | 103 pruebas, 0 fallos |
-| Store local de metadatos/snapshot (Android) | `FileSyncStateStoreTest` | **No ejecutada en esta tanda** (bloqueo de caché de transforms de Gradle en el entorno; código añadido) |
+| Store local de metadatos/snapshot (Android) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.FileSyncStateStoreTest` | 3 pruebas, 0 fallos |
 
 Casos cubiertos por `LibraryMergeEngineTest`:
 
@@ -338,6 +338,6 @@ Casos cubiertos por `SyncOrchestratorTest`:
 
 Limitaciones de esta ejecución:
 
-- `FileSyncStateStoreTest` no se pudo ejecutar por corrupción/transforms de caché de Gradle en el entorno durante esta sesión; queda pendiente ejecutar `:app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.FileSyncStateStoreTest`.
+- Compilación/suite Android completa sigue pendiente de verificación estable en este entorno (la caché de Gradle 9.6.1 se corrompió durante la sesión y se reparó limpiando `caches/9.6.1` y `.gradle` local; conviene rerun completo).
 - No hay cliente Drive real, autenticación Google, UI de sincronización ni WorkManager implementados todavía.
 - No hay pruebas instrumentadas de sincronización.

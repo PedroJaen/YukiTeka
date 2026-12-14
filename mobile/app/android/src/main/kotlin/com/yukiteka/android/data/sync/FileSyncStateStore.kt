@@ -35,8 +35,12 @@ class FileSyncStateStore(
         return runCatching { LibraryJson.decode(snapshotFile.readText()) }.getOrNull()
     }
 
-    override suspend fun writeLastSyncedSnapshot(document: LibraryDocument) {
+    override suspend fun writeLastSyncedSnapshot(document: LibraryDocument?) {
         directory.mkdirs()
+        if (document == null) {
+            if (snapshotFile.exists()) snapshotFile.delete()
+            return
+        }
         snapshotFile.writeText(LibraryJson.encode(document))
     }
 }

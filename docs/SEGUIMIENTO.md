@@ -726,7 +726,7 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 
 ### Pendiente
 
-- Ejecutar `FileSyncStateStoreTest` y la suite Android cuando el entorno Gradle esté estable.
+- Ejecutar suite Android completa (`:app:android:testDebugUnitTest`) cuando se confirmen más cambios Android.
 - Implementar gateway Drive (real) y auth Google con configuración externa.
 - Añadir servicio Android/WorkManager y UI de estado de sync.
 - Añadir pruebas de integración de sync con remoto falso a nivel Android.
@@ -775,6 +775,37 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 
 - Reparar caché Gradle del entorno y ejecutar compilación/pruebas Android.
 - Añadir gateway Drive real + auth Google.
+
+---
+
+## 2026-12-14 — Fase 3: reparación de caché Gradle y verificación de store Android
+
+**Estado:** Corrección local en `app/Fase-3-Sincronizacion-Drive`.
+
+### Trabajo realizado
+
+- Se reparó la caché corrupta de Gradle 9.6.1 limpiando `C:\Users\Nagasia\.gradle\caches\9.6.1` y `mobile/.gradle` (con daemons parados; no se eliminaron procesos Java ajenos).
+- Se corrigió `FileSyncStateStore.writeLastSyncedSnapshot` para aceptar `LibraryDocument?` (alineado con `SyncStateStore`).
+- Se ejecutó la prueba Android pendiente del store.
+
+### Archivos modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/FileSyncStateStore.kt` | Firma nullable para borrado/compatibilidad con contrato |
+| `docs/TESTING.md` | Resultado real de `FileSyncStateStoreTest` |
+| `docs/SEGUIMIENTO.md` | Este registro |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Test unitario Android (store) | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.FileSyncStateStoreTest" --console=plain --no-daemon` (desde `mobile/`, tras limpiar caché) | **BUILD SUCCESSFUL**, 3 pruebas, 0 fallos |
+
+### Limitaciones conocidas
+
+- No se ejecutó la suite completa Android (`:app:android:testDebugUnitTest`) ni `compileDebugKotlin` en esta pasada específica.
+- Sigue pendiente integración real Drive/auth/UI/WorkManager.
 
 ---
 
