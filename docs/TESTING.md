@@ -313,7 +313,9 @@ Ejecutado realmente el 2026-12-14 en la rama `app/Fase-3-Sincronizacion-Drive`:
 | Comprobación | Método | Resultado |
 |---|---|---|
 | Fusión local/remoto/base con conflictos y tombstones | `LibraryMergeEngineTest` | 12 pruebas, 0 fallos |
-| Regresión de dominio/JSON/validación compartida | `:app:shared:test` | 99 pruebas, 0 fallos |
+| Orquestación de sync con remoto falso y store falso | `SyncOrchestratorTest` | 4 pruebas, 0 fallos |
+| Regresión de dominio/JSON/validación compartida | `:app:shared:test` | 103 pruebas, 0 fallos |
+| Store local de metadatos/snapshot (Android) | `FileSyncStateStoreTest` | **No ejecutada en esta tanda** (bloqueo de caché de transforms de Gradle en el entorno; código añadido) |
 
 Casos cubiertos por `LibraryMergeEngineTest`:
 
@@ -327,8 +329,15 @@ Casos cubiertos por `LibraryMergeEngineTest`:
 - Borrado vs modificación: se conserva copia de conflicto y tombstone del original.
 - Sin base común y registros distintos: copia de conflicto conservadora.
 
+Casos cubiertos por `SyncOrchestratorTest`:
+
+- Sin remoto: sube biblioteca local y persiste metadatos/snapshot.
+- Remoto modificado y local sin cambios: descarga y no sube.
+- Cambios en ambos lados: fusiona y sube resultado.
+- Checksum remoto inválido: rechaza con `SyncException`.
+
 Limitaciones de esta ejecución:
 
-- No se ejecutaron pruebas Android en esta tanda (no hubo cambios Android).
+- `FileSyncStateStoreTest` no se pudo ejecutar por corrupción/transforms de caché de Gradle en el entorno durante esta sesión; queda pendiente ejecutar `:app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.FileSyncStateStoreTest`.
 - No hay cliente Drive real, autenticación Google, UI de sincronización ni WorkManager implementados todavía.
-- No hay pruebas de integración con remoto falso a nivel servicio/repositorio Android.
+- No hay pruebas instrumentadas de sincronización.

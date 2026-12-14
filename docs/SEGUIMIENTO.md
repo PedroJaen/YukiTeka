@@ -682,6 +682,57 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 
 ---
 
+## 2026-12-14 — Fase 3: slice 1 (orquestador y store local de sync)
+
+**Estado:** Implementado en `app/Fase-3-Sincronizacion-Drive`. Sin integración real con Drive/auth/UI.
+
+### Trabajo realizado
+
+- Se añadieron contratos compartidos de sync: `SyncRemoteGateway`, `SyncStateStore`, `SyncRequest`, `SyncRunResult`.
+- Se implementó `SyncOrchestrator` en `:app:shared` (lee remoto, valida checksum/`minReaderVersion`, fusiona con `LibraryMergeEngine`, sube si corresponde, persiste snapshot y metadatos).
+- Se añadieron pruebas JVM con remoto falso y store falso (`SyncOrchestratorTest`).
+- Se implementó `FileSyncStateStore` en Android para persistir metadatos y snapshot base en archivos JSON locales.
+- Se añadió `FileSyncStateStoreTest` (unit test Android/JVM), pero no se pudo ejecutar por un problema de caché de transforms de Gradle en el entorno.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/sync/SyncContracts.kt` | Contratos de remoto/store y resultado |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/sync/SyncOrchestrator.kt` | Orquestación de sincronización |
+| `mobile/app/shared/src/test/kotlin/com/yukiteka/shared/sync/SyncOrchestratorTest.kt` | Pruebas con remoto/store falsos |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/FileSyncStateStore.kt` | Persistencia local de metadatos/snapshot |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/data/sync/FileSyncStateStoreTest.kt` | Prueba de round-trip (pendiente de ejecución) |
+| `docs/TESTING.md` | Resultados y limitación documentados |
+| `docs/SEGUIMIENTO.md` | Este registro |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas compartidas | `.\gradlew.bat :app:shared:test` (desde `mobile/`) | 103 pruebas, 0 fallos |
+| Prueba store Android | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.FileSyncStateStoreTest` | **No completada**: fallo del entorno por caché/transforms de Gradle (`Number of loaded files in snapshots differs` / `FileNotFoundException` en `caches/9.6.1/transforms`) |
+
+### Problemas encontrados
+
+- La caché de Gradle 9.6.1 (`transforms`) quedó en estado inconsistente en el entorno y bloqueó la compilación de pruebas unitarias Android. Se intentó `--stop` y limpieza de `caches/9.6.1`, pero el entorno siguió recreando metadatos inconsistentes. No es un fallo del código de la feature.
+
+### Limitaciones conocidas
+
+- `FileSyncStateStoreTest` queda pendiente de ejecución real.
+- No hay cliente Drive real, autenticación Google, UI de sincronización ni WorkManager.
+- `SyncOrchestrator` no implementa todavía reintentos/backoff ni resolución de conflictos de escritura remota (ETag/If-Match); el gateway remoto deberá exponer ese error.
+- No se ha ejecutado la suite Android completa tras añadir el store.
+
+### Pendiente
+
+- Ejecutar `FileSyncStateStoreTest` y la suite Android cuando el entorno Gradle esté estable.
+- Implementar gateway Drive (real) y auth Google con configuración externa.
+- Añadir servicio Android/WorkManager y UI de estado de sync.
+- Añadir pruebas de integración de sync con remoto falso a nivel Android.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown
