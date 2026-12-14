@@ -134,7 +134,13 @@
     <string name="edit_units">Volumes</string>
     <string name="edit_units_hint">Add owned or missing volumes. Extras do not count towards the published total.</string>
     <string name="edit_add_unit">Add volume</string>
-    <string name="edit_unit_number">Volume %1$d</string>
+    <string name="edit_add_multiple_units">Add several volumes</string>
+    <string name="edit_bulk_add_title">Add volumes in bulk</string>
+    <string name="edit_bulk_add_message">New volumes will be numbered from %1$s onwards.</string>
+    <string name="edit_bulk_add_count">Number of volumes</string>
+    <string name="edit_bulk_add_hint">Enter a whole number between 1 and %1$d.</string>
+    <string name="edit_bulk_add_confirm">Add</string>
+    <string name="edit_unit_number">Volume %1$s</string>
     <string name="edit_unit_label">Label (number or name)</string>
     <string name="edit_unit_owned">I own it</string>
     <string name="edit_unit_missing">I am missing it</string>

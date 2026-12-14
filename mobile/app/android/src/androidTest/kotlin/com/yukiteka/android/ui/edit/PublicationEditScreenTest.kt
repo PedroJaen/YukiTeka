@@ -12,8 +12,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yukiteka.R
 import com.yukiteka.android.ui.theme.YukiTekaTheme
+import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.validation.ValidationCode
 import com.yukiteka.shared.validation.ValidationIssue
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -25,7 +27,7 @@ class PublicationEditScreenTest {
     val compose = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private fun string(id: Int): String = context.getString(id)
+    private fun string(id: Int, vararg args: Any): String = context.getString(id, *args)
 
     @Test
     fun titleValidationIssueIsRendered() {
@@ -120,5 +122,54 @@ class PublicationEditScreenTest {
         compose.onNodeWithText(string(R.string.edit_save_error))
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun unitHeaderUsesTheVolumeLabel() {
+        compose.setContent {
+            YukiTekaTheme {
+                PublicationEditScreen(
+                    state = PublicationEditUiState(
+                        isNew = true,
+                        form = PublicationForm(
+                            kind = PublicationKind.COLLECTION,
+                            units = listOf(UnitForm(label = "7")),
+                        ),
+                    ),
+                    onFormChange = {},
+                    onSave = {},
+                    onBack = {},
+                    onRetry = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText(string(R.string.edit_unit_number, "7"))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun bulkAddActionIsAvailableForCollections() {
+        compose.setContent {
+            YukiTekaTheme {
+                PublicationEditScreen(
+                    state = PublicationEditUiState(
+                        isNew = true,
+                        form = PublicationForm(
+                            kind = PublicationKind.COLLECTION,
+                            units = listOf(UnitForm(label = "1")),
+                        ),
+                    ),
+                    onFormChange = {},
+                    onSave = {},
+                    onBack = {},
+                    onRetry = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText(string(R.string.edit_add_multiple_units))
+            .performScrollTo()
     }
 }

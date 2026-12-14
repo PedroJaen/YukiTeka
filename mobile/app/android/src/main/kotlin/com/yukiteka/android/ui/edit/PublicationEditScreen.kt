@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,8 +29,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -58,6 +64,8 @@ fun PublicationEditScreen(
 ) {
     val form = state.form
     val enabled = !state.isSaving && !state.isLoading && !state.loadFailed
+    var showBulkAdd by remember { mutableStateOf(false) }
+    var bulkCount by remember { mutableStateOf("") }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -329,41 +337,59 @@ fun PublicationEditScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        form.units.forEachIndexed { index, unit ->
-                            UnitEditor(
-                                index = index,
-                                unit = unit,
-                                issues = state.issues,
-                                enabled = enabled,
-                                onChange = { changed ->
-                                    onFormChange(
-                                        form.copy(
-                                            units = form.units.toMutableList().apply {
-                                                this[index] = changed
-                                            },
-                                        ),
-                                    )
-                                },
-                                onRemove = {
-                                    onFormChange(
-                                        form.copy(
-                                            units = form.units.filterIndexed { at, _ -> at != index },
-                                        ),
-                                    )
-                                },
-                            )
-                        }
-                        TextButton(
-                            onClick = {
-                                onFormChange(
-                                    form.copy(
-                                        units = form.units + UnitForm(label = nextMainLabel(form.units)),
-                                    ),
+                        form.units.withIndex()
+                            .sortedWith(compareBy(unitFormOrder) { it.value })
+                            .forEach { (index, unit) ->
+                                UnitEditor(
+                                    index = index,
+                                    unit = unit,
+                                    issues = state.issues,
+                                    enabled = enabled,
+                                    onChange = { changed ->
+                                        onFormChange(
+                                            form.copy(
+                                                units = form.units.toMutableList().apply {
+                                                    this[index] = changed
+                                                },
+                                            ),
+                                        )
+                                    },
+                                    onRemove = {
+                                        onFormChange(
+                                            form.copy(
+                                                units = form.units.filterIndexed { at, _ -> at != index },
+                                            ),
+                                        )
+                                    },
                                 )
-                            },
-                            enabled = enabled,
+                            }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(stringResource(R.string.edit_add_unit))
+                            TextButton(
+                                onClick = {
+                                    onFormChange(
+                                        form.copy(
+                                            units = form.units + UnitForm(label = nextMainLabel(form.units)),
+                                        ),
+                                    )
+                                },
+                                enabled = enabled,
+                            ) {
+                                Text(stringResource(R.string.edit_add_unit))
+                            }
+                            TextButton(
+                                onClick = {
+                                    bulkCount = ""
+                                    showBulkAdd = true
+                                },
+                                enabled = enabled,
+                            ) {
+                                Text(stringResource(R.string.edit_add_multiple_units))
+                            }
                         }
                     } else {
                         SectionTitle(stringResource(R.string.edit_field_status))
@@ -470,7 +496,61 @@ fun PublicationEditScreen(
             }
         }
     }
+
+    if (showBulkAdd) {
+        val count = bulkCount.trim().toIntOrNull()
+        val validCount = count != null && count in 1..MAX_BULK_UNITS
+        AlertDialog(
+            onDismissRequest = { showBulkAdd = false },
+            title = { Text(stringResource(R.string.edit_bulk_add_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(
+                            R.string.edit_bulk_add_message,
+                            nextMainLabel(form.units),
+                        ),
+                    )
+                    OutlinedTextField(
+                        value = bulkCount,
+                        onValueChange = { value -> bulkCount = value.filter(Char::isDigit) },
+                        modifier = Modifier.testTag(BULK_ADD_COUNT_TAG),
+                        label = { Text(stringResource(R.string.edit_bulk_add_count)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                    Text(
+                        text = stringResource(R.string.edit_bulk_add_hint, MAX_BULK_UNITS),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (count != null && count in 1..MAX_BULK_UNITS) {
+                            onFormChange(form.copy(units = addMainUnits(form.units, count)))
+                            showBulkAdd = false
+                            bulkCount = ""
+                        }
+                    },
+                    enabled = enabled && validCount,
+                ) {
+                    Text(stringResource(R.string.edit_bulk_add_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBulkAdd = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
 }
+
+private const val MAX_BULK_UNITS = 500
+private const val BULK_ADD_COUNT_TAG = "bulk-add-count"
 
 @Composable
 private fun FormTextField(
@@ -561,7 +641,7 @@ private fun UnitEditor(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(R.string.edit_unit_number, index + 1),
+                    text = stringResource(R.string.edit_unit_number, unit.label),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 TextButton(onClick = onRemove, enabled = enabled) {
@@ -657,12 +737,4 @@ private fun PublicationForm.withKind(kind: PublicationKind): PublicationForm = w
         collectionId = null,
         units = if (units.isEmpty()) listOf(UnitForm(label = "1")) else units,
     )
-}
-
-private fun nextMainLabel(units: List<UnitForm>): String {
-    val highest = units
-        .filter { it.type == UnitType.MAIN }
-        .mapNotNull { it.label.trim().toIntOrNull() }
-        .maxOrNull() ?: 0
-    return (highest + 1).toString()
 }

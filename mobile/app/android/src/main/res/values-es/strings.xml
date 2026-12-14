@@ -135,7 +135,13 @@
     <string name="edit_units">Volúmenes</string>
     <string name="edit_units_hint">Añade los volúmenes que tienes o te faltan. Los extras no cuentan para el total publicado.</string>
     <string name="edit_add_unit">Añadir volumen</string>
-    <string name="edit_unit_number">Volumen %1$d</string>
+    <string name="edit_add_multiple_units">Añadir varios volúmenes</string>
+    <string name="edit_bulk_add_title">Añadir volúmenes en bloque</string>
+    <string name="edit_bulk_add_message">Los nuevos volúmenes se numerarán a partir del %1$s.</string>
+    <string name="edit_bulk_add_count">Número de volúmenes</string>
+    <string name="edit_bulk_add_hint">Introduce un número entero entre 1 y %1$d.</string>
+    <string name="edit_bulk_add_confirm">Añadir</string>
+    <string name="edit_unit_number">Volumen %1$s</string>
     <string name="edit_unit_label">Etiqueta (número o nombre)</string>
     <string name="edit_unit_owned">Lo tengo</string>
     <string name="edit_unit_missing">Me falta</string>

@@ -45,6 +45,7 @@ import com.yukiteka.android.ui.ratingLabel
 import com.yukiteka.shared.model.CollectionProgress
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationUnit
+import com.yukiteka.shared.model.PublicationUnitOrder
 import com.yukiteka.shared.model.ReadingStatus
 import com.yukiteka.shared.model.UnitType
 
@@ -328,7 +329,10 @@ private fun PublicationDetails(
                         }
                     }
                 }
-                items(publication.units, key = { "unit-${it.label}" }) { unit ->
+                items(
+                    publication.units.sortedWith(PublicationUnitOrder.comparator),
+                    key = { "unit-${it.label}" },
+                ) { unit ->
                     UnitRow(unit = unit, onSetStatus = onSetUnitStatus)
                 }
             }
