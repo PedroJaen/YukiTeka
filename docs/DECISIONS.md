@@ -50,14 +50,19 @@ Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecue
 | D-042 | Room pasa a versión 2 con migración `1 → 2`, columnas `kind`, `totalPublished`, `unitsJson` y `collectionId`, e índices nuevos | Aprobada | 2026-12-14 | ADR-0009 |
 | D-043 | Se asume que Android y web pueden acceder al mismo `appDataFolder` si usan el mismo proyecto de Google Cloud, el scope `drive.appdata` y la misma cuenta Google; se mantiene una validación temprana en Fase 3 | Aprobada | 2026-12-14 | `docs/SYNC.md` |
 | D-044 | El motor de fusión de sincronización vive en `:app:shared`, usa base local/remoto/última-sincronizada y aplica estrategia conservadora (conflicto ante ambigüedad; fusión por campos solo disjunta) | Aprobada | 2026-12-14 | ADR-0010 |
+| D-045 | Google Identity `AuthorizationClient` con token de acceso cifrado en `EncryptedSharedPreferences`; sin refresh token, la caducidad exige reautorización desde la UI | Implementada; pendiente de revisión de fase | 2026-12-15 | ADR-0011 |
+| D-046 | WorkManager 2.10.0: sincronización periódica cada 12 h con flexibilidad de 15 min y ejecución única tras autorizar; restricciones de red conectada y batería no baja | Implementada; pendiente de revisión de fase | 2026-12-15 | ADR-0011 |
+| D-047 | Control de concurrencia con ETag/`If-Match`; 409/412 son conflictos, 401/403 limpian token y 408/429/5xx se reintentan con backoff acotado de 3 intentos | Implementada con mock HTTP; pendiente de prueba real | 2026-12-15 | ADR-0011 |
+| D-048 | La interfaz clasifica fallos de sync en autorización/conflicto remoto/red/datos inválidos/desconocido y muestra el detalle de conflictos conservando ambas copias | Implementada; pendiente de revisión de fase | 2026-12-15 | `docs/SYNC.md` |
+| D-049 | La validación de dos instalaciones se automatiza con dos coordinadores y un remoto falso compartido; la prueba en dispositivos reales sigue siendo obligatoria para cerrar la fase | Simulación implementada; validación real pendiente | 2026-12-15 | `docs/TESTING.md` |
 
 ## 2. Decisiones pendientes de validación
 
 | ID | Tema | Qué falta |
 |---|---|---|
 | P-001 | `appDataFolder` compartido entre Android y web | Supuesto aprobado por el usuario (2026-12-14); queda validación temprana/smoke test en Fase 3 |
-| P-002 | Mecanismo exacto de concurrencia de Drive | Validar ETag/`If-Match`, `headRevisionId` o alternativa |
-| P-003 | Almacenamiento de portadas embebidas | Diseño en Fase 3 |
+| P-002 | Mecanismo exacto de concurrencia de Drive | ETag/`If-Match` implementado y probado con HTTP simulado; falta confirmación contra Drive real |
+| P-003 | Almacenamiento de portadas embebidas | Pendiente; actualmente la portada viaja dentro del documento JSON |
 | P-004 | OAuth web con orígenes variables | Resolver en Fases 6 y 7 |
 | P-005 | Política de purga de tombstones | Definir en Fase 3 |
 | P-006 | Sistema de despliegue/CI | Solo con autorización |
@@ -74,7 +79,9 @@ Registro de decisiones vigentes de YukiTeka. Los detalles de contexto y consecue
 | [ADR-0006](adr/ADR-0006-i18n.md) | Internacionalización | Aceptado |
 | [ADR-0007](adr/ADR-0007-propiedad-y-web.md) | Propiedad, web y distribución | Aceptado |
 | [ADR-0008](adr/ADR-0008-persistencia-room.md) | Persistencia local con Room | Aceptado |
-| [ADR-0009](adr/ADR-0009-colecciones-y-volumenes.md) | Colecciones, volúmenes y formatos físico/digital | Propuesto |
+| [ADR-0009](adr/ADR-0009-colecciones-y-volumenes.md) | Colecciones, volúmenes y formatos físico/digital | Aceptado |
+| [ADR-0010](adr/ADR-0010-motor-sincronizacion.md) | Motor de sincronización local-first con fusión conservadora | Aceptado |
+| [ADR-0011](adr/ADR-0011-workmanager-y-token.md) | WorkManager, token cifrado y reintentos de Drive | Propuesto (implementado; pendiente de revisión de fase) |
 
 ## 4. Cómo añadir una decisión
 

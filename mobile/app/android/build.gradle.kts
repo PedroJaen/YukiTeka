@@ -68,6 +68,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.play.services.auth)
+    implementation(libs.work.runtime.ktx)
+    implementation(libs.security.crypto)
 
     testImplementation(libs.junit)
 

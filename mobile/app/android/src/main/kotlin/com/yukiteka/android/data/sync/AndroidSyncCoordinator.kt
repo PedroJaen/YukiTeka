@@ -1,5 +1,6 @@
 ﻿package com.yukiteka.android.data.sync
 
+import com.yukiteka.shared.sync.LibraryMergeEngine
 import com.yukiteka.shared.sync.SyncOrchestrator
 import com.yukiteka.shared.sync.SyncRemoteGateway
 import com.yukiteka.shared.sync.SyncRequest
@@ -7,6 +8,8 @@ import com.yukiteka.shared.sync.SyncRunResult
 import com.yukiteka.shared.sync.SyncStateStore
 import java.time.Instant
 import java.util.UUID
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class AndroidSyncCoordinator(
     private val localStore: LocalLibrarySyncStore,
@@ -15,10 +18,12 @@ class AndroidSyncCoordinator(
     private val deviceIdProvider: () -> String = { "android" },
     private val nowProvider: () -> Instant = { Instant.now() },
     private val libraryIdProvider: () -> String = { UUID.randomUUID().toString() },
+    mergeEngine: LibraryMergeEngine = LibraryMergeEngine(),
 ) {
-    private val orchestrator = SyncOrchestrator(remote, stateStore)
+    private val orchestrator = SyncOrchestrator(remote, stateStore, mergeEngine)
+    private val mutex = Mutex()
 
-    suspend fun sync(): SyncRunResult {
+    suspend fun sync(): SyncRunResult = mutex.withLock {
         val now = nowProvider()
         val metadata = stateStore.readMetadata()
         val libraryId = metadata?.libraryId ?: libraryIdProvider()
@@ -41,6 +46,6 @@ class AndroidSyncCoordinator(
         if (result.metadata.libraryId == null) {
             stateStore.writeMetadata(result.metadata.copy(libraryId = libraryId))
         }
-        return result
+        result
     }
 }

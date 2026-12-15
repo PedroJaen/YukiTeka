@@ -29,11 +29,21 @@
     <string name="library_no_results_title">No results</string>
     <string name="library_no_results_message">Try a different search or clear the filters.</string>
     <string name="library_error">The library could not be loaded.</string>
-    <string name="library_sync_success">Local sync completed (%1$d conflicts).</string>
+    <string name="library_sync_success" tools:ignore="PluralsCandidate">Local sync completed (%1$d conflicts).</string>
     <string name="library_sync_error">Local sync failed.</string>
-    <string name="library_sync_unavailable">Local sync is not available.</string>
-    <string name="library_drive_sync_success">Drive sync completed (%1$d conflicts).</string>
-    <string name="library_drive_sync_error">Drive sync failed. Check Google connection/permissions.</string>
+    <string name="library_drive_sync_success" tools:ignore="PluralsCandidate">Drive sync completed (%1$d conflicts).</string>
+    <string name="sync_conflicts_show" tools:ignore="PluralsCandidate">Show %1$d conflicts</string>
+    <string name="sync_conflicts_hide" tools:ignore="PluralsCandidate">Hide %1$d conflicts</string>
+    <string name="sync_conflict_item">Kept: %1$s · Copy: %2$s · %3$s</string>
+    <string name="sync_conflict_reason_both_modified">Both versions were edited</string>
+    <string name="sync_conflict_reason_local_modified_remote_deleted">Local edit vs remote deletion</string>
+    <string name="sync_conflict_reason_local_deleted_remote_modified">Local deletion vs remote edit</string>
+    <string name="sync_conflict_reason_no_common_base">No common base</string>
+    <string name="sync_failure_authorization">Google authorization is required. Tap Sync Drive to reconnect.</string>
+    <string name="sync_failure_remote_conflict">Drive changed while syncing. Sync again to merge the new version.</string>
+    <string name="sync_failure_network">No connection. Changes stay on this device.</string>
+    <string name="sync_failure_invalid_data">The remote library could not be read safely.</string>
+    <string name="sync_failure_unknown">Sync failed. Tap sync to retry.</string>
     <string name="library_kind_collection">Collection</string>
     <string name="library_kind_special">Special</string>
     <string name="library_collection_progress" tools:ignore="PluralsCandidate">%1$d / %2$d owned · %3$d missing</string>

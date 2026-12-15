@@ -57,6 +57,7 @@ class SyncOrchestrator(
             downloaded = merge.stats.downloaded > 0 || (remoteSnapshot != null && !merge.needsUpload),
             conflicts = merge.conflicts.size,
             remote = remoteRef,
+            conflictDetails = merge.conflicts,
         )
     }
 

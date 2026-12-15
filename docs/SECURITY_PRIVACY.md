@@ -1,6 +1,6 @@
 # Seguridad y privacidad
 
-> **Estado:** documentación de Fase 0. No hay autenticación ni sincronización implementadas. Este documento fija los requisitos que se aplicarán en las fases 3, 5, 6 y 7.
+> **Estado:** Fase 3 en progreso. La autenticación Google y la sincronización con Drive están implementadas en la rama `app/Fase-3-Sincronizacion-Drive`, pero no validadas con cuenta real ni entre dos dispositivos. La publicidad, la web y la firma de producción siguen pendientes de fases posteriores.
 
 ## 1. Principios
 
@@ -55,12 +55,11 @@ Los secretos de cliente OAuth de Android no se consideran secretos de la misma f
 
 ### 4.1. Android
 
-- Google Identity / Credential Manager.
-- Cuenta Google del usuario.
-- Sin contraseña propia.
-- Tokens gestionados por las bibliotecas oficiales.
-- Renovación automática cuando sea posible.
-- Cierre de sesión que revoca el acceso local y elimina tokens.
+- Google Identity `AuthorizationClient` con scope `drive.appdata`.
+- Cuenta Google del usuario y sin contraseña propia.
+- El token de acceso se guarda cifrado con `EncryptedSharedPreferences` para que WorkManager pueda sincronizar tras reiniciar el proceso.
+- `AuthorizationClient` no entrega refresh token: si el token caduca o Drive responde 401/403, se borra el token local y la UI pide una nueva autorización.
+- No hay acción de cierre de sesión en esta fase; la revocación se gestiona desde la cuenta de Google.
 
 ### 4.2. Web
 
@@ -74,14 +73,14 @@ Los secretos de cliente OAuth de Android no se consideran secretos de la misma f
 
 - Un proyecto para Android y web.
 - Clientes OAuth separados por plataforma.
-- Android vinculado a `com.yukiteka.app` y a las huellas SHA-1 de desarrollo y release.
+- Android vinculado a `com.yukiteka.app` y a la huella SHA-1 de depuración; la huella de release se añadirá con la firma de producción.
 - Web vinculado a los orígenes exactos permitidos.
 - Pantalla de consentimiento configurada.
 - Verificación de Google cuando se soliciten scopes sensibles.
 
 ## 5. Permisos de Google
 
-Scope previsto:
+Scope solicitado en Android:
 
 ```text
 https://www.googleapis.com/auth/drive.appdata
@@ -107,10 +106,10 @@ Si la prueba de concepto de `appDataFolder` obliga a cambiar de scope, se consul
 
 - No se incluyen en logs, informes de error ni telemetría.
 - No se comparten entre dispositivos.
-- Se almacenan con las bibliotecas oficiales o el almacenamiento seguro de la plataforma.
-- Se revocan al cerrar sesión.
-- Se renuevan sin intervención cuando sea posible.
-- Un token caducado no debe provocar pérdida de cambios locales.
+- Se almacenan cifrados en `EncryptedSharedPreferences` con `MasterKey` AES256_GCM.
+- No hay refresh token: un token caducado exige reautorización desde la pantalla de biblioteca.
+- Se borran automáticamente en respuestas 401/403 y cuando la interfaz recibe un fallo de autorización.
+- Un token caducado no provoca pérdida de cambios locales: la biblioteca sigue funcionando sin conexión.
 
 ## 7. `appDataFolder`
 
@@ -119,23 +118,23 @@ Si la prueba de concepto de `appDataFolder` obliga a cambiar de scope, se consul
 - No se indexa ni se muestra en la interfaz normal de Drive.
 - El usuario puede revocar el acceso desde su cuenta de Google.
 - La eliminación de datos de la aplicación en Drive debe ser posible desde YukiTeka y desde la configuración de la cuenta.
-- Antes de la Fase 3 se validará el acceso desde Android y web con la misma cuenta.
+- La validación real con cuenta Google sigue pendiente en la Fase 3 (D-043); la configuración OAuth se mantiene fuera del repositorio.
 
 ## 8. Transporte y almacenamiento
 
 - Todo el tráfico usa HTTPS.
 - No se aceptan certificados inválidos.
 - Los datos locales se guardan en el almacenamiento privado de la aplicación.
-- La web usa IndexedDB del origen correspondiente.
+- La web usará IndexedDB del origen correspondiente cuando se implemente.
 - No se escribe la biblioteca en almacenamiento externo compartido sin acción del usuario.
 - Las exportaciones se generan solo a petición.
-- Las copias de seguridad en Drive viven en `appDataFolder`.
+- El único documento remoto en `appDataFolder` es `library.json`; las copias previas a la fusión se guardan en `filesDir/sync-drive/backups/` y `filesDir/sync-local/backups/`, en almacenamiento privado.
 
 ## 9. Registros y diagnóstico
 
 - No se registran títulos, autores, notas ni contenido de la biblioteca.
 - No se registran tokens ni cabeceras de autorización.
-- Los errores se registran con códigos y contexto técnico no sensible.
+- Los errores se muestran con códigos HTTP y categorías sin incluir tokens ni cabeceras `Authorization`.
 - Los informes de fallos, si se añaden, deben ser opcionales y respetar la privacidad.
 - En desarrollo se pueden usar datos de prueba, nunca datos reales del usuario.
 
@@ -199,6 +198,7 @@ Si se detecta una exposición de datos o de credenciales:
 ## 15. Comprobaciones antes de publicar
 
 - No hay secretos en el historial de Git.
+- El token no aparece en recursos, logs ni archivos versionados; se guarda cifrado en almacenamiento privado.
 - `.gitignore` cubre claves, entornos y artefactos.
 - Los permisos OAuth son mínimos.
 - HTTPS está configurado en la web.
@@ -210,6 +210,8 @@ Si se detecta una exposición de datos o de credenciales:
 
 ## 16. Decisiones relacionadas
 
-- `docs/SYNC.md`: uso de Drive.
+- `docs/SYNC.md`: uso de Drive y reintentos.
 - `docs/I18N.md`: idioma de la política.
 - ADR-0007: propiedad y web.
+- ADR-0010: motor de sincronización conservador.
+- ADR-0011: WorkManager, token cifrado y reintentos de Drive.

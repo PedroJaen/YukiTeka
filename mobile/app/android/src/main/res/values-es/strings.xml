@@ -29,11 +29,21 @@
     <string name="library_no_results_title">Sin resultados</string>
     <string name="library_no_results_message">Prueba otra búsqueda o borra los filtros.</string>
     <string name="library_error">No se ha podido cargar la biblioteca.</string>
-    <string name="library_sync_success">Sincronización local completada (%1$d conflictos).</string>
+    <string name="library_sync_success" tools:ignore="PluralsCandidate">Sincronización local completada (%1$d conflictos).</string>
     <string name="library_sync_error">La sincronización local ha fallado.</string>
-    <string name="library_sync_unavailable">La sincronización local no está disponible.</string>
-    <string name="library_drive_sync_success">Sincronización con Drive completada (%1$d conflictos).</string>
-    <string name="library_drive_sync_error">La sincronización con Drive ha fallado. Comprueba la conexión/permisos de Google.</string>
+    <string name="library_drive_sync_success" tools:ignore="PluralsCandidate">Sincronización con Drive completada (%1$d conflictos).</string>
+    <string name="sync_conflicts_show" tools:ignore="PluralsCandidate">Mostrar %1$d conflictos</string>
+    <string name="sync_conflicts_hide" tools:ignore="PluralsCandidate">Ocultar %1$d conflictos</string>
+    <string name="sync_conflict_item">Conservada: %1$s · Copia: %2$s · %3$s</string>
+    <string name="sync_conflict_reason_both_modified">Ambas versiones se han editado</string>
+    <string name="sync_conflict_reason_local_modified_remote_deleted">Edición local frente a borrado remoto</string>
+    <string name="sync_conflict_reason_local_deleted_remote_modified">Borrado local frente a edición remota</string>
+    <string name="sync_conflict_reason_no_common_base">Sin base común</string>
+    <string name="sync_failure_authorization">Se necesita autorización de Google. Pulsa Sync Drive para reconectar.</string>
+    <string name="sync_failure_remote_conflict">Drive ha cambiado durante la sincronización. Vuelve a sincronizar para fusionar la nueva versión.</string>
+    <string name="sync_failure_network">Sin conexión. Los cambios permanecen en este dispositivo.</string>
+    <string name="sync_failure_invalid_data">No se ha podido leer la biblioteca remota de forma segura.</string>
+    <string name="sync_failure_unknown">La sincronización ha fallado. Pulsa sincronizar para reintentar.</string>
     <string name="library_kind_collection">Colección</string>
     <string name="library_kind_special">Especial</string>
     <string name="library_collection_progress" tools:ignore="PluralsCandidate">%1$d / %2$d en propiedad · faltan %3$d</string>

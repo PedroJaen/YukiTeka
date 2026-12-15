@@ -16,6 +16,8 @@ room = "2.8.5"
 ksp = "2.3.15"
 navigationCompose = "2.9.8"
 playServicesAuth = "21.3.0"
+workManager = "2.10.0"
+securityCrypto = "1.1.0-alpha06"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -44,6 +46,8 @@ androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "andro
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
+work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workManager" }
+security-crypto = { module = "androidx.security:security-crypto", version.ref = "securityCrypto" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

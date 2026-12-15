@@ -110,8 +110,15 @@ class LibraryMergeEngine(
                 if (!localChanged) {
                     PublicationMergeOutcome(emptyList(), emptyList(), MergeKind.DELETED)
                 } else {
-                    val conflict = conflictCopy(checkNotNull(local), now, deviceId, ConflictReason.LOCAL_MODIFIED_REMOTE_DELETED)
-                    val tombstone = tombstoneForMissing(local.id, base, now, deviceId)
+                    val localPub = checkNotNull(local)
+                    val tombstone = tombstoneForMissing(localPub.id, base, now, deviceId)
+                    val conflict = conflictCopy(
+                        source = localPub,
+                        kept = tombstone,
+                        now = now,
+                        deviceId = deviceId,
+                        reason = ConflictReason.LOCAL_MODIFIED_REMOTE_DELETED,
+                    )
                     PublicationMergeOutcome(listOf(tombstone, conflict.copy), listOf(conflict.ref), MergeKind.CONFLICT)
                 }
             }
@@ -125,8 +132,14 @@ class LibraryMergeEngine(
                     // Deleted locally (absent) and remote unchanged.
                     PublicationMergeOutcome(emptyList(), emptyList(), MergeKind.DELETED)
                 } else {
-                    val conflict = conflictCopy(remote, now, deviceId, ConflictReason.LOCAL_DELETED_REMOTE_MODIFIED)
                     val tombstone = tombstoneForMissing(remote.id, base, now, deviceId)
+                    val conflict = conflictCopy(
+                        source = remote,
+                        kept = tombstone,
+                        now = now,
+                        deviceId = deviceId,
+                        reason = ConflictReason.LOCAL_DELETED_REMOTE_MODIFIED,
+                    )
                     PublicationMergeOutcome(listOf(tombstone, conflict.copy), listOf(conflict.ref), MergeKind.CONFLICT)
                 }
             }
@@ -164,14 +177,26 @@ class LibraryMergeEngine(
             return PublicationMergeOutcome(listOf(winner), emptyList(), MergeKind.DELETED)
         }
         if (localDeleted && !remoteDeleted) {
-            val conflict = conflictCopy(remote, now, deviceId, ConflictReason.LOCAL_DELETED_REMOTE_MODIFIED)
             // Keep tombstone for original id and preserve remote edit as conflict copy.
             val tombstone = pickTombstone(local, remote, now, deviceId)
+            val conflict = conflictCopy(
+                source = remote,
+                kept = tombstone,
+                now = now,
+                deviceId = deviceId,
+                reason = ConflictReason.LOCAL_DELETED_REMOTE_MODIFIED,
+            )
             return PublicationMergeOutcome(listOf(tombstone, conflict.copy), listOf(conflict.ref), MergeKind.CONFLICT)
         }
         if (!localDeleted && remoteDeleted) {
-            val conflict = conflictCopy(local, now, deviceId, ConflictReason.LOCAL_MODIFIED_REMOTE_DELETED)
             val tombstone = pickTombstone(remote, local, now, deviceId)
+            val conflict = conflictCopy(
+                source = local,
+                kept = tombstone,
+                now = now,
+                deviceId = deviceId,
+                reason = ConflictReason.LOCAL_MODIFIED_REMOTE_DELETED,
+            )
             return PublicationMergeOutcome(listOf(tombstone, conflict.copy), listOf(conflict.ref), MergeKind.CONFLICT)
         }
 
@@ -180,11 +205,17 @@ class LibraryMergeEngine(
         if (fieldMerged != null) {
             return PublicationMergeOutcome(listOf(fieldMerged), emptyList(), MergeKind.UPLOAD)
         }
-        val conflict = conflictCopy(remote, now, deviceId, ConflictReason.BOTH_MODIFIED)
         val keptLocal = local.copy(
             revision = maxOf(local.revision, remote.revision) + 1,
             updatedAt = now,
             lastModifiedBy = deviceId ?: local.lastModifiedBy,
+        )
+        val conflict = conflictCopy(
+            source = remote,
+            kept = keptLocal,
+            now = now,
+            deviceId = deviceId,
+            reason = ConflictReason.BOTH_MODIFIED,
         )
         return PublicationMergeOutcome(listOf(keptLocal, conflict.copy), listOf(conflict.ref), MergeKind.CONFLICT)
     }
@@ -205,17 +236,18 @@ class LibraryMergeEngine(
         if (localDeleted || remoteDeleted) {
             val live = if (localDeleted) remote else local
             val reason = if (localDeleted) ConflictReason.LOCAL_DELETED_REMOTE_MODIFIED else ConflictReason.LOCAL_MODIFIED_REMOTE_DELETED
-            val conflict = conflictCopy(live, now, deviceId, reason)
             val tombstone = if (localDeleted) local else remote
-            return PublicationMergeOutcome(listOf(tombstone.copy(updatedAt = maxOf(local.updatedAt, remote.updatedAt))), listOf(conflict.ref), MergeKind.CONFLICT)
+            val kept = tombstone.copy(updatedAt = maxOf(local.updatedAt, remote.updatedAt))
+            val conflict = conflictCopy(live, kept, now, deviceId, reason)
+            return PublicationMergeOutcome(listOf(kept), listOf(conflict.ref), MergeKind.CONFLICT)
         }
         // Both alive, different, no base.
-        val conflict = conflictCopy(remote, now, deviceId, ConflictReason.NO_COMMON_BASE)
         val keptLocal = local.copy(
             revision = maxOf(local.revision, remote.revision) + 1,
             updatedAt = now,
             lastModifiedBy = deviceId ?: local.lastModifiedBy,
         )
+        val conflict = conflictCopy(remote, keptLocal, now, deviceId, ConflictReason.NO_COMMON_BASE)
         return PublicationMergeOutcome(listOf(keptLocal, conflict.copy), listOf(conflict.ref), MergeKind.CONFLICT)
     }
 
@@ -251,6 +283,7 @@ class LibraryMergeEngine(
 
     private fun conflictCopy(
         source: Publication,
+        kept: Publication,
         now: Instant,
         deviceId: String?,
         reason: ConflictReason,
@@ -264,7 +297,16 @@ class LibraryMergeEngine(
             revision = 1,
             lastModifiedBy = deviceId ?: source.lastModifiedBy,
         )
-        return ConflictCopy(copy, PublicationConflict(source.id, copyId, reason))
+        return ConflictCopy(
+            copy,
+            PublicationConflict(
+                originalId = source.id,
+                conflictCopyId = copyId,
+                reason = reason,
+                keptTitle = kept.title,
+                conflictCopyTitle = copy.title,
+            ),
+        )
     }
 
     private fun tryDisjointMerge(

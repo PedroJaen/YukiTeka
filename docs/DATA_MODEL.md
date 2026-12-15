@@ -1,6 +1,6 @@
 # Modelo de datos de YukiTeka
 
-> **Estado:** Fase 1 aprobada y Fase 2 en revisión. El modelo está implementado en `:app:shared` como dominio puro, con validaciones y sin dependencia de Android. La persistencia local Room y el CRUD están implementados en el cliente Android; la sincronización todavía no existe. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación, y elevó el contrato a la versión 2. Este documento es la referencia del dominio y debe mantenerse alineado con `schemas/library.schema.json`.
+> **Estado:** Fases 1, 2 y 2b aprobadas. El modelo está implementado en `:app:shared` como dominio puro, con validaciones y sin dependencia de Android. La persistencia local Room y el CRUD están implementados en el cliente Android. La sincronización Drive está implementada en la rama de Fase 3 con fusión conservadora, pero sin validación real. El contrato de intercambio sigue en versión 2. Este documento es la referencia del dominio y debe mantenerse alineado con `schemas/library.schema.json`.
 
 ## 1. Principios
 

@@ -28,4 +28,5 @@ data class SyncRunResult(
     val downloaded: Boolean,
     val conflicts: Int,
     val remote: RemoteDocumentRef?,
+    val conflictDetails: List<PublicationConflict> = emptyList(),
 )

@@ -71,6 +71,24 @@ class SyncOrchestratorTest {
         assertEquals(5, merged.rating)
     }
 
+    @Test
+    fun conflictDetailsIncludeBothTitles() = runBlocking {
+        val basePub = pub("1", "Dune", 1, baseTime)
+        val local = library(basePub.copy(title = "Local Dune", revision = 2, updatedAt = localTime))
+        val remoteDoc = withChecksum(library(basePub.copy(title = "Remote Dune", revision = 2, updatedAt = remoteTime)))
+        val remote = FakeRemote(snapshot = RemoteLibrarySnapshot(RemoteDocumentRef(fileId = "file-1", checksum = remoteDoc.checksum?.value), remoteDoc))
+        val store = FakeStore(metadata = SyncMetadata(deviceId = "android"), lastSyncedSnapshot = library(basePub))
+        val orchestrator = SyncOrchestrator(remote, store)
+
+        val result = orchestrator.sync(SyncRequest(local, "android", now))
+
+        assertEquals(1, result.conflicts)
+        val conflict = result.conflictDetails.single()
+        assertEquals("Local Dune", conflict.keptTitle)
+        assertEquals("Remote Dune", conflict.conflictCopyTitle)
+        assertEquals(ConflictReason.BOTH_MODIFIED, conflict.reason)
+    }
+
     @Test(expected = SyncException::class)
     fun rejectsInvalidRemoteChecksum() {
         runBlocking {

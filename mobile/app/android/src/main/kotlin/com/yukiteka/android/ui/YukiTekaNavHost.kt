@@ -20,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.yukiteka.android.AppContainer
+import com.yukiteka.android.data.sync.DriveSyncWorker
 import com.yukiteka.android.data.sync.GoogleDriveAuth
 import com.yukiteka.android.ui.detail.PublicationDetailScreen
 import com.yukiteka.android.ui.detail.PublicationDetailViewModel
@@ -58,6 +59,11 @@ fun YukiTekaNavHost(
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
+            fun storeTokenAndSync(token: String) {
+                container.accessTokenProvider.setAccessToken(token)
+                DriveSyncWorker.enqueueNow(context)
+                viewModel.syncDriveNow(onAuthError = { container.accessTokenProvider.setAccessToken(null) })
+            }
             val authLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.StartIntentSenderForResult(),
             ) { result ->
@@ -66,8 +72,7 @@ fun YukiTekaNavHost(
                         GoogleDriveAuth.getResultFromIntent(context, result.data).accessToken
                     }.onSuccess { token ->
                         if (!token.isNullOrBlank()) {
-                            container.accessTokenProvider.setAccessToken(token)
-                            viewModel.syncDriveNow(onAuthError = { container.accessTokenProvider.setAccessToken(null) })
+                            storeTokenAndSync(token)
                         }
                     }
                 }
@@ -94,8 +99,7 @@ fun YukiTekaNavHost(
                             .onSuccess { authResult ->
                                 val token = authResult.accessToken
                                 if (!token.isNullOrBlank()) {
-                                    container.accessTokenProvider.setAccessToken(token)
-                                    viewModel.syncDriveNow(onAuthError = { container.accessTokenProvider.setAccessToken(null) })
+                                    storeTokenAndSync(token)
                                 } else {
                                     val pending = authResult.pendingIntent ?: return@onSuccess
                                     authLauncher.launch(

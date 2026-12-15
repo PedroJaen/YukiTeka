@@ -1,6 +1,6 @@
 # Formato JSON de YukiTeka
 
-> **Estado:** Fase 1 aprobada y Fase 2 en revisión. El contrato está en versión 2 y existe serialización en `:app:shared`; el ejemplo se valida contra el esquema en pruebas JVM. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. La escritura remota y la importación real todavía no existen.
+> **Estado:** Fases 1, 2 y 2b aprobadas. El contrato está en versión 2 y existe serialización en `:app:shared`; el ejemplo se valida contra el esquema en pruebas JVM. La escritura remota de `library.json` en `appDataFolder` está implementada en la rama de Fase 3 y probada con HTTP simulado; la importación real sigue pendiente. La compatibilidad Android/web de `appDataFolder` no está validada.
 
 ## 1. Propósito
 

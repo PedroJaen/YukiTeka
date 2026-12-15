@@ -51,11 +51,14 @@ import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
 import com.yukiteka.shared.model.ReadingStatus
 import com.yukiteka.shared.query.PublicationSort
+import com.yukiteka.shared.sync.ConflictReason
+import com.yukiteka.shared.sync.PublicationConflict
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     state: LibraryUiState,
+    modifier: Modifier = Modifier,
     onSearchChange: (String) -> Unit,
     onToggleType: (PublicationType) -> Unit,
     onToggleStatus: (ReadingStatus) -> Unit,
@@ -68,7 +71,6 @@ fun LibraryScreen(
     onClearSyncStatus: () -> Unit = {},
     onDriveSync: () -> Unit = {},
     onClearDriveSyncStatus: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -129,53 +131,19 @@ fun LibraryScreen(
             )
 
             state.driveSyncStatus?.let { status ->
-                val message = if (status.success) {
-                    stringResource(R.string.library_drive_sync_success, status.conflicts)
-                } else {
-                    stringResource(R.string.library_drive_sync_error)
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (status.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onClearDriveSyncStatus) {
-                        Text(stringResource(R.string.action_clear))
-                    }
-                }
+                SyncStatusBanner(
+                    status = status,
+                    successMessage = stringResource(R.string.library_drive_sync_success, status.conflicts),
+                    onClear = onClearDriveSyncStatus,
+                )
             }
 
             state.syncStatus?.let { status ->
-                val message = if (status.success) {
-                    stringResource(R.string.library_sync_success, status.conflicts)
-                } else {
-                    stringResource(R.string.library_sync_error)
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (status.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onClearSyncStatus) {
-                        Text(stringResource(R.string.action_clear))
-                    }
-                }
+                SyncStatusBanner(
+                    status = status,
+                    successMessage = stringResource(R.string.library_sync_success, status.conflicts),
+                    onClear = onClearSyncStatus,
+                )
             }
 
             Row(
@@ -236,6 +204,86 @@ fun LibraryScreen(
             }
         }
     }
+}
+
+@Composable
+private fun SyncStatusBanner(
+    status: SyncStatusMessage,
+    successMessage: String,
+    onClear: () -> Unit,
+) {
+    var conflictsExpanded by remember { mutableStateOf(false) }
+    val message = if (status.success) {
+        successMessage
+    } else {
+        stringResource(failureMessage(status.failure))
+    }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(),
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (status.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onClear) {
+                    Text(stringResource(R.string.action_clear))
+                }
+            }
+            if (status.conflictDetails.isNotEmpty()) {
+                TextButton(onClick = { conflictsExpanded = !conflictsExpanded }) {
+                    Text(
+                        stringResource(
+                            if (conflictsExpanded) R.string.sync_conflicts_hide else R.string.sync_conflicts_show,
+                            status.conflictDetails.size,
+                        ),
+                    )
+                }
+                if (conflictsExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        status.conflictDetails.forEach { conflict ->
+                            Text(
+                                text = stringResource(
+                                    R.string.sync_conflict_item,
+                                    conflict.keptTitle,
+                                    conflict.conflictCopyTitle,
+                                    stringResource(conflictReasonLabel(conflict.reason)),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun failureMessage(failure: SyncFailure): Int = when (failure) {
+    SyncFailure.AUTHORIZATION -> R.string.sync_failure_authorization
+    SyncFailure.REMOTE_CONFLICT -> R.string.sync_failure_remote_conflict
+    SyncFailure.NETWORK -> R.string.sync_failure_network
+    SyncFailure.INVALID_DATA -> R.string.sync_failure_invalid_data
+    SyncFailure.UNKNOWN -> R.string.sync_failure_unknown
+    SyncFailure.NONE -> R.string.library_sync_error
+}
+
+private fun conflictReasonLabel(reason: ConflictReason): Int = when (reason) {
+    ConflictReason.BOTH_MODIFIED -> R.string.sync_conflict_reason_both_modified
+    ConflictReason.LOCAL_MODIFIED_REMOTE_DELETED -> R.string.sync_conflict_reason_local_modified_remote_deleted
+    ConflictReason.LOCAL_DELETED_REMOTE_MODIFIED -> R.string.sync_conflict_reason_local_deleted_remote_modified
+    ConflictReason.NO_COMMON_BASE -> R.string.sync_conflict_reason_no_common_base
 }
 
 @Composable

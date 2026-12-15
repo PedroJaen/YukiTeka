@@ -981,6 +981,76 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 
 ---
 
+## 2026-12-15 — Fase 3: errores/reintentos, WorkManager, conflicto en UI y validación de dos instalaciones
+
+**Estado:** Implementado en `app/Fase-3-Sincronizacion-Drive`. Sin push ni merge en esta sesión. La fase sigue pendiente de validación real y aprobación del usuario.
+
+### Trabajo realizado
+
+- `DriveAppDataRemoteGateway` usa ETag/`If-Match` para actualizar `library.json`, mapea 409/412 a `DriveConflictException`, limpia el token en 401/403 y reintenta 408/429/5xx y errores de red con backoff exponencial acotado (3 intentos, 500 ms iniciales, tope de 30 s y `Retry-After` numérico limitado a 30 s).
+- `PersistedAccessTokenProvider`, `EncryptedDriveTokenStore`, `InMemoryDriveTokenStore`, `AndroidDeviceIdProvider` y `DriveWorkerPolicy` nuevos; `MemoryAccessTokenProvider` eliminado.
+- `DriveSyncWorker` y wiring de WorkManager: trabajos periódico y único con restricciones de red y batería.
+- `AndroidSyncCoordinator` protege la sincronización con `Mutex`, acepta un `LibraryMergeEngine` inyectable y mantiene el backup previo.
+- `SyncRunResult.conflictDetails` y `PublicationConflict` ampliados con `keptTitle`/`conflictCopyTitle`; `LibraryViewModel` clasifica fallos y `LibraryScreen` muestra el detalle expandible de conflictos y mensajes específicos.
+- Pruebas añadidas para reintentos/conflictos/autorización del gateway, política del worker, token persistido, clasificación de la UI, detalle de conflictos y dos instalaciones con remoto falso compartido.
+- Limpieza de lint: parámetro `modifier` primero, recurso `library_sync_unavailable` eliminado y avisos de plural justificados en cadenas de sync.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/gradle/libs.versions.toml`, `mobile/app/android/build.gradle.kts` | WorkManager 2.10.0, Security Crypto 1.1.0-alpha06 y Play Services Auth 21.3.0 |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/AndroidDeviceIdProvider.kt` | Identificador opaco por instalación |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/DriveSyncWorker.kt` | Trabajos periódico e inmediato |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/DriveTokenStore.kt` | Store en memoria y cifrado |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/DriveWorkerPolicy.kt` | Política `success`/`failure`/`retry` |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/PersistedAccessTokenProvider.kt` | Token disponible para WorkManager |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/MemoryAccessTokenProvider.kt` | Eliminado |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/DriveAppDataRemoteGateway.kt` | ETag, conflictos, reintentos y limpieza de token |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/DriveHttpException.kt` | `retryAfterMs` y excepción de conflicto |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/AccessTokenProvider.kt`, `AndroidSyncCoordinator.kt` | Contrato de token, `Mutex` y motor inyectable |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/AppContainer.kt`, `YukiTekaApplication.kt`, `ui/YukiTekaNavHost.kt` | Wiring del token cifrado y de WorkManager |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/library/LibraryViewModel.kt`, `LibraryScreen.kt` | Errores tipados y detalle de conflictos |
+| `mobile/app/android/src/main/res/values/strings.xml`, `values-es/strings.xml` | Textos de fallos y conflictos en inglés y español |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/data/sync/` | Pruebas nuevas y ampliadas del gateway, worker, token y coordinador |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/ui/library/LibraryViewModelSyncStatusTest.kt` | Clasificación de fallos de sincronización |
+| `mobile/app/shared/src/main/kotlin/com/yukiteka/shared/sync/` | Metadatos de conflicto y propagación de detalle |
+| `mobile/app/shared/src/test/kotlin/com/yukiteka/shared/sync/SyncOrchestratorTest.kt` | Detalle de conflictos en el resultado |
+| `README.md`, `docs/ROADMAP.md`, `docs/SYNC.md`, `docs/TESTING.md`, `docs/BUILD.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/JSON_FORMAT.md`, `docs/SECURITY_PRIVACY.md`, `docs/DECISIONS.md`, `docs/adr/ADR-0011-workmanager-y-token.md`, `docs/SEGUIMIENTO.md` | Estado real, decisiones y checklist de validación |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Compilación Kotlin Android | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` (desde `mobile/`) | **BUILD SUCCESSFUL** |
+| Pruebas compartidas | `.\gradlew.bat :app:shared:test --console=plain --no-daemon` | **BUILD SUCCESSFUL**, 104 pruebas, 0 fallos |
+| Subconjunto sync/UI | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*" --tests "com.yukiteka.android.ui.library.*" --console=plain --no-daemon` | **BUILD SUCCESSFUL**, 23 pruebas, 0 fallos |
+| Suite unitaria Android | `.\gradlew.bat :app:android:testDebugUnitTest --console=plain --no-daemon` | **BUILD SUCCESSFUL**, 44 pruebas, 0 fallos |
+| APK de depuración | `.\gradlew.bat :app:android:assembleDebug --console=plain --no-daemon` | **BUILD SUCCESSFUL** |
+| Lint de depuración | `.\gradlew.bat :app:android:lintDebug --console=plain --no-daemon` | **BUILD SUCCESSFUL**, 0 errores y 2 avisos (`OldTargetApi`, `GradleDependency`) |
+| Revisión de diff | `git diff --check` | Sin errores; solo avisos CRLF→LF en cinco archivos compartidos de sync |
+| Revisión de SARIF de lint | Lectura de `mobile/app/android/build/reports/lint-results-debug.sarif` | 2 resultados, ambos preexistentes e intencionados |
+
+### Limitaciones conocidas
+
+- No hay smoke test real de `appDataFolder` con cuenta Google (D-043).
+- No hay validación real entre dos dispositivos; la simulación con dos coordinadores y remoto falso no la sustituye.
+- No se ejecutaron `connectedDebugAndroidTest` ni pruebas instrumentadas del flujo Google en este slice.
+- `AuthorizationClient` no entrega refresh token: si el token caduca, WorkManager no puede renovarlo y la UI exige reautorización.
+- El mapeo de 412 como conflicto está implementado, pero solo 409 tiene prueba HTTP dedicada.
+- No hay cola por registro, indicador persistente de cambios pendientes ni retención/purga de backups.
+- `security-crypto` se usa en versión alpha; revisar antes de publicar.
+- No existe cliente web, por lo que la compatibilidad Android/web sigue siendo un supuesto.
+
+### Pendiente
+
+- Ejecutar el checklist de `docs/SYNC.md` en dos instalaciones Android reales con la misma cuenta.
+- Realizar el smoke test D-043 y decidir alternativa si `appDataFolder` no es compartible entre Android y web.
+- Revisar y aprobar la Fase 3 antes de iniciar la Fase 4.
+- Cualquier `push` o merge a `main` requiere autorización explícita e individual; en esta sesión no se ha autorizado.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown

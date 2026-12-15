@@ -10,6 +10,9 @@ import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -19,6 +22,8 @@ class DriveAppDataRemoteGateway(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val uploadBaseUrl: String = DEFAULT_UPLOAD_BASE_URL,
     private val json: Json = Json { ignoreUnknownKeys = true },
+    private val maxRetries: Int = 3,
+    private val initialBackoffMs: Long = 500,
 ) : SyncRemoteGateway {
 
     override suspend fun read(): RemoteLibrarySnapshot? {
@@ -27,11 +32,7 @@ class DriveAppDataRemoteGateway(
         val content = downloadFileContent(token, file.id)
         val document = LibraryJson.decode(content)
         return RemoteLibrarySnapshot(
-            ref = RemoteDocumentRef(
-                fileId = file.id,
-                modifiedTime = file.modifiedTime,
-                checksum = document.checksum?.value,
-            ),
+            ref = refFor(file, document),
             document = document,
         )
     }
@@ -43,69 +44,60 @@ class DriveAppDataRemoteGateway(
         val file = if (existing == null) {
             createFile(token, payload)
         } else {
-            updateFile(token, existing.id, payload)
+            updateFile(token, existing.id, payload, expected?.etag ?: existing.etag)
         }
-        return RemoteDocumentRef(
-            fileId = file.id,
-            modifiedTime = file.modifiedTime,
-            checksum = document.checksum?.value,
-        )
+        return refFor(file, document)
     }
 
-    private fun findLibraryFile(token: String): DriveFile? {
+    private suspend fun findLibraryFile(token: String): DriveFile? {
         val query = "name='${fileName.replace("'", "\\'")}' and trashed=false"
         val encodedQuery = URLEncoder.encode(query, Charsets.UTF_8.name())
-        val url = "$baseUrl/files?spaces=appDataFolder&fields=files(id,name,modifiedTime,md5Checksum,size)&q=$encodedQuery&pageSize=1"
+        val url = "$baseUrl/files?spaces=appDataFolder&fields=$FILE_FIELDS&q=$encodedQuery&pageSize=1"
         val body = request("GET", url, token)
-        val response = json.decodeFromString(FileListResponse.serializer(), body)
-        return response.files.firstOrNull()
+        return json.decodeFromString(FileListResponse.serializer(), body).files.firstOrNull()
     }
 
-    private fun getFile(token: String, fileId: String): DriveFile? {
-        val url = "$baseUrl/files/${encodePath(fileId)}?fields=id,name,modifiedTime,md5Checksum,size"
-        val connection = open("GET", url, token)
-        return try {
-            when (connection.responseCode) {
-                HttpURLConnection.HTTP_OK -> json.decodeFromString(DriveFile.serializer(), connection.readBody())
-                HttpURLConnection.HTTP_NOT_FOUND -> null
-                else -> errorHttp(connection)
-            }
-        } finally {
-            connection.disconnect()
-        }
+    private suspend fun getFile(token: String, fileId: String): DriveFile? {
+        val url = "$baseUrl/files/${encodePath(fileId)}?fields=$FILE_FIELDS"
+        val body = requestWithNotFound("GET", url, token, allowNotFound = true) ?: return null
+        return json.decodeFromString(DriveFile.serializer(), body)
     }
 
-    private fun downloadFileContent(token: String, fileId: String): String {
+    private suspend fun downloadFileContent(token: String, fileId: String): String {
         val url = "$baseUrl/files/${encodePath(fileId)}?alt=media"
         return request("GET", url, token)
     }
 
-    private fun createFile(token: String, content: String): DriveFile {
+    private suspend fun createFile(token: String, content: String): DriveFile {
         val boundary = "yukiteka-sync-boundary"
-        val url = "$uploadBaseUrl/files?uploadType=multipart&fields=id,name,modifiedTime,md5Checksum,size"
+        val url = "$uploadBaseUrl/files?uploadType=multipart&fields=$FILE_FIELDS"
         val metadata = """{"name":"$fileName","parents":["appDataFolder"]}"""
-        val body = multipart(boundary, metadata, content)
         val response = request(
             method = "POST",
             url = url,
             token = token,
             contentType = "multipart/related; boundary=$boundary",
-            body = body,
+            body = multipart(boundary, metadata, content),
         )
         return json.decodeFromString(DriveFile.serializer(), response)
     }
 
-    private fun updateFile(token: String, fileId: String, content: String): DriveFile {
+    private suspend fun updateFile(
+        token: String,
+        fileId: String,
+        content: String,
+        ifMatchEtag: String?,
+    ): DriveFile {
         val boundary = "yukiteka-sync-boundary"
-        val url = "$uploadBaseUrl/files/${encodePath(fileId)}?uploadType=multipart&fields=id,name,modifiedTime,md5Checksum,size"
+        val url = "$uploadBaseUrl/files/${encodePath(fileId)}?uploadType=multipart&fields=$FILE_FIELDS"
         val metadata = """{"name":"$fileName"}"""
-        val body = multipart(boundary, metadata, content)
         val response = request(
             method = "PATCH",
             url = url,
             token = token,
             contentType = "multipart/related; boundary=$boundary",
-            body = body,
+            body = multipart(boundary, metadata, content),
+            ifMatchEtag = ifMatchEtag,
         )
         return json.decodeFromString(DriveFile.serializer(), response)
     }
@@ -122,28 +114,76 @@ class DriveAppDataRemoteGateway(
         }
     }
 
-    private fun request(
+    private suspend fun request(
         method: String,
         url: String,
         token: String,
         contentType: String? = null,
         body: String? = null,
-    ): String {
-        val connection = open(method, url, token, contentType)
-        try {
-            if (body != null) {
-                connection.doOutput = true
-                OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { it.write(body) }
+        ifMatchEtag: String? = null,
+    ): String = checkNotNull(
+        requestWithNotFound(method, url, token, contentType, body, ifMatchEtag),
+    ) { "Drive request returned no body for $method $url" }
+
+    private suspend fun requestWithNotFound(
+        method: String,
+        url: String,
+        token: String,
+        contentType: String? = null,
+        body: String? = null,
+        ifMatchEtag: String? = null,
+        allowNotFound: Boolean = false,
+    ): String? {
+        var attempt = 0
+        var backoff = initialBackoffMs
+        while (true) {
+            attempt++
+            val connection = open(method, url, token, contentType, ifMatchEtag)
+            var retryDelayMs: Long? = null
+            try {
+                if (body != null) {
+                    connection.doOutput = true
+                    OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { it.write(body) }
+                }
+                val code = connection.responseCode
+                when {
+                    code in 200..299 -> return connection.readBody()
+                    code == HttpURLConnection.HTTP_NOT_FOUND && allowNotFound -> return null
+                    shouldRetry(code, attempt) -> retryDelayMs = retryDelay(connection, backoff)
+                    else -> errorHttp(connection)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: DriveHttpException) {
+                throw e
+            } catch (e: Exception) {
+                if (attempt >= maxRetries) throw e
+                retryDelayMs = backoff
+            } finally {
+                connection.disconnect()
             }
-            val code = connection.responseCode
-            if (code !in 200..299) errorHttp(connection)
-            return connection.readBody()
-        } finally {
-            connection.disconnect()
+            delay(checkNotNull(retryDelayMs))
+            backoff = (backoff * 2).coerceAtMost(MAX_BACKOFF_MS)
         }
     }
 
-    private fun open(method: String, url: String, token: String, contentType: String? = null): HttpURLConnection {
+    private fun shouldRetry(code: Int, attempt: Int): Boolean {
+        if (attempt >= maxRetries) return false
+        return code == HttpURLConnection.HTTP_CLIENT_TIMEOUT || code == 429 || code >= 500
+    }
+
+    private fun retryDelay(connection: HttpURLConnection, fallback: Long): Long {
+        val seconds = connection.getHeaderField("Retry-After")?.trim()?.toLongOrNull()
+        return if (seconds == null) fallback else (seconds * 1_000L).coerceIn(0L, MAX_RETRY_AFTER_MS)
+    }
+
+    private fun open(
+        method: String,
+        url: String,
+        token: String,
+        contentType: String? = null,
+        ifMatchEtag: String? = null,
+    ): HttpURLConnection {
         val connection = URL(url).openConnection() as HttpURLConnection
         if (method == "PATCH") {
             // HttpURLConnection on JVM may not support PATCH directly.
@@ -155,13 +195,29 @@ class DriveAppDataRemoteGateway(
         connection.setRequestProperty("Authorization", "Bearer $token")
         connection.setRequestProperty("Accept", "application/json")
         if (contentType != null) connection.setRequestProperty("Content-Type", contentType)
+        if (!ifMatchEtag.isNullOrBlank()) connection.setRequestProperty("If-Match", ifMatchEtag)
         return connection
     }
 
     private fun errorHttp(connection: HttpURLConnection): Nothing {
         val code = connection.responseCode
-        val message = runCatching { connection.errorStream?.bufferedReader()?.use(BufferedReader::readText) }.getOrNull()
-        throw DriveHttpException(code, "Drive request failed with HTTP $code${if (message.isNullOrBlank()) "" else ": $message"}")
+        if (code == HttpURLConnection.HTTP_UNAUTHORIZED || code == HttpURLConnection.HTTP_FORBIDDEN) {
+            accessTokenProvider.clearAccessToken()
+        }
+        if (code == 409 || code == HttpURLConnection.HTTP_PRECON_FAILED) {
+            throw DriveConflictException("Drive rejected the write because the document changed (HTTP $code).")
+        }
+        runCatching { connection.errorStream?.bufferedReader()?.use(BufferedReader::readText) }
+        throw DriveHttpException(code, "Drive request failed with HTTP $code", retryDelay(connection, 0L).takeIf { it > 0 })
+    }
+
+    private fun refFor(file: DriveFile, document: LibraryDocument): RemoteDocumentRef {
+        return RemoteDocumentRef(
+            fileId = file.id,
+            etag = file.etag,
+            modifiedTime = file.modifiedTime,
+            checksum = document.checksum?.value,
+        )
     }
 
     private fun HttpURLConnection.readBody(): String {
@@ -180,9 +236,14 @@ class DriveAppDataRemoteGateway(
         val modifiedTime: String? = null,
         val md5Checksum: String? = null,
         val size: String? = null,
+        @SerialName("etag")
+        val etag: String? = null,
     )
 
-    companion object {
+    private companion object {
+        const val FILE_FIELDS = "id,name,modifiedTime,md5Checksum,size,etag"
+        const val MAX_BACKOFF_MS = 30_000L
+        const val MAX_RETRY_AFTER_MS = 30_000L
         const val DEFAULT_FILE_NAME = "library.json"
         const val DEFAULT_BASE_URL = "https://www.googleapis.com/drive/v3"
         const val DEFAULT_UPLOAD_BASE_URL = "https://www.googleapis.com/upload/drive/v3"

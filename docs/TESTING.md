@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-> **Estado:** Fase 1 aprobada y Fase 2 en revisión. Existen pruebas JVM, unitarias Android e instrumentadas sobre dominio, contrato JSON y persistencia Room. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. No hay autenticación ni sincronización.
+> **Estado:** Fases 0, 1, 2 y 2b aprobadas. Existen pruebas JVM, unitarias Android e instrumentadas sobre dominio, contrato JSON y persistencia Room. La Fase 3 está en progreso en `app/Fase-3-Sincronizacion-Drive`: motor de fusión, gateway Drive con HTTP simulado, WorkManager y UI de conflictos cubiertos por pruebas automáticas; falta validación real con cuenta Google y dos dispositivos.
 
 ## 1. Principios
 
@@ -175,11 +175,7 @@ Casos cubiertos:
 
 ### Fase 3
 
-- Sincronización con remoto falso.
-- Conflictos, tombstones, reintentos y modo sin conexión.
-- Verificación de checksum.
-- Modo solo lectura por versión.
-- Prueba de concepto de `appDataFolder`.
+El detalle de ejecución, casos y limitaciones está al final de este documento, en "Fase 3 — Sincronización".
 
 ### Fase 4
 
@@ -251,7 +247,7 @@ docker compose build
 docker compose up -d
 ```
 
-Estos comandos se han ejecutado en las Fases 1 y 2 y en la ampliación 2b sobre Windows, con `JAVA_HOME` apuntando a JDK 17. Los resultados están en `docs/SEGUIMIENTO.md` y en `docs/BUILD.md`.
+Estos comandos se han ejecutado en las Fases 1, 2, 2b y 3 sobre Windows, con `JAVA_HOME` apuntando a JDK 17. Los resultados están en `docs/SEGUIMIENTO.md` y en `docs/BUILD.md`. `connectedDebugAndroidTest` no se ha vuelto a ejecutar en el slice actual de Fase 3.
 
 ## 7. Criterios de aceptación de pruebas
 
@@ -264,20 +260,7 @@ Estos comandos se han ejecutado en las Fases 1 y 2 y en la ampliación 2b sobre 
 
 ## 8. Pruebas de sincronización
 
-Se ejecutarán contra un remoto falso y cubrirán:
-
-- Crear, editar y borrar sin conexión.
-- Sincronizar al recuperar conexión.
-- Dos ediciones concurrentes del mismo registro.
-- Borrado frente a edición.
-- Doble borrado.
-- Reintentos tras error transitorio.
-- Error permanente.
-- Checksum incorrecto.
-- Versión no soportada.
-- Idempotencia.
-- Documento grande.
-- Acceso desde Android y web.
+Las pruebas automáticas ejecutadas contra remotos falsos y HTTP simulado cubren creación, edición y borrado, propagación entre dos coordinadores, conflictos, tombstones, idempotencia, backoff de 5xx/429, 409/401 y checksum inválido. Quedan pendientes doble borrado explícito, versión futura no soportada, documento grande y acceso real desde Android y web. Los casos y resultados están en la sección "Fase 3 — Sincronización".
 
 ## 9. Pruebas de interfaz
 
@@ -299,51 +282,44 @@ Se ejecutarán contra un remoto falso y cubrirán:
 
 ## 11. Limitaciones actuales
 
-- Existe persistencia Room y CRUD local; no existe autenticación ni sincronización con Drive implementada.
-- Existe un motor de fusión compartido (`LibraryMergeEngine`) con pruebas JVM; no existe todavía cliente Drive real, auth Google, cola/estado local de sync, UI de sync ni WorkManager.
+- Existe persistencia Room y CRUD local; la autenticación y sincronización Drive están implementadas en la rama de Fase 3, pero no validadas con cuenta real.
+- Existen motor de fusión, orquestador, store local, gateway Drive simulado, WorkManager y UI de conflictos con pruebas automáticas; no hay prueba real de Drive ni de dos dispositivos.
 - No existe proyecto web.
 - La migración histórica `1 → 2` está cubierta; no hay migraciones anteriores.
 - No hay prueba automatizada de paridad de claves entre `values/` y `values-es/`; la revisión es manual.
 - El AVD utilizado es API 37; la aplicación compila contra API 36 y tiene `minSdk 26`.
 
-### Fase 3 — Sincronización (inicio, base técnica)
+### Fase 3 — Sincronización (2026-12-15)
 
-Ejecutado realmente el 2026-12-14 en la rama `app/Fase-3-Sincronizacion-Drive`:
+**Estado:** Implementación en progreso verificada localmente; pendiente de validación real con cuenta Google y dos dispositivos.
 
 | Comprobación | Método | Resultado |
 |---|---|---|
-| Fusión local/remoto/base con conflictos y tombstones | `LibraryMergeEngineTest` | 12 pruebas, 0 fallos |
-| Orquestación de sync con remoto falso y store falso | `SyncOrchestratorTest` | 4 pruebas, 0 fallos |
-| Regresión de dominio/JSON/validación compartida | `:app:shared:test` | 103 pruebas, 0 fallos |
-| Store local de metadatos/snapshot (Android) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.FileSyncStateStoreTest` | 4 pruebas, 0 fallos |
-| Coordinador sync Android (fake local/remote + store real) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.AndroidSyncCoordinatorTest` | 2 pruebas, 0 fallos |
-| Gateway remoto local de archivo (debug/manual) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.JsonFileSyncRemoteGatewayTest` | 2 pruebas, 0 fallos |
-| Gateway remoto local de archivo (debug/manual) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.JsonFileSyncRemoteGatewayTest` | 2 pruebas, 0 fallos |
-| Gateway Drive appDataFolder (mock HTTP, sin Google real) | `.\gradlew.bat :app:android:testDebugUnitTest --tests com.yukiteka.android.data.sync.DriveAppDataRemoteGatewayTest` | 2 pruebas, 0 fallos |
-| Suite sync Android (todas las pruebas del paquete sync) | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*"` | 10 pruebas, 0 fallos |
-| Compilación con Google Identity/Play Services Auth | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` (desde `mobile/`) | **BUILD SUCCESSFUL** |
+| Compilación Kotlin Android | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` (desde `mobile/`) | **BUILD SUCCESSFUL** |
+| Pruebas compartidas completas | `.\gradlew.bat :app:shared:test --console=plain --no-daemon` | **BUILD SUCCESSFUL**: 104 pruebas, 0 fallos |
+| Subconjunto sync/UI Android | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*" --tests "com.yukiteka.android.ui.library.*" --console=plain --no-daemon` | **BUILD SUCCESSFUL**: 23 pruebas, 0 fallos |
+| Suite unitaria Android completa | `.\gradlew.bat :app:android:testDebugUnitTest --console=plain --no-daemon` | **BUILD SUCCESSFUL**: 44 pruebas, 0 fallos |
+| APK de depuración | `.\gradlew.bat :app:android:assembleDebug --console=plain --no-daemon` | **BUILD SUCCESSFUL** |
+| Lint de depuración | `.\gradlew.bat :app:android:lintDebug --console=plain --no-daemon` | **BUILD SUCCESSFUL**: 0 errores, 2 avisos (`OldTargetApi`, `GradleDependency`) |
+| Revisión de diff | `git diff --check` | Sin errores; solo avisos CRLF→LF en cinco archivos compartidos de sync |
 
-Casos cubiertos por `LibraryMergeEngineTest`:
+Distribución real de pruebas en la última ejecución:
 
-- Sin remoto: se marca subida local.
-- Solo remoto / remoto modificado con local sin cambios: se descarga sin forzar subida.
-- Sin cambios: resultado idempotente.
-- Local modificado y remoto sin cambios: se sube.
-- Cambios disjuntos sobre la misma base: fusión automática por campos.
-- Cambios sobre el mismo campo: copia de conflicto.
-- Borrado local/remoto con el otro lado sin cambios: propagación/aplicación de tombstone.
-- Borrado vs modificación: se conserva copia de conflicto y tombstone del original.
-- Sin base común y registros distintos: copia de conflicto conservadora.
+- `:app:shared`: 104 pruebas; `LibraryMergeEngineTest` 12, `SyncOrchestratorTest` 5 y el resto de dominio/JSON/validación 87.
+- `:app:android`: 44 pruebas; `AndroidSyncCoordinatorTest` 4, `DriveAppDataRemoteGatewayTest` 6, `DriveWorkerPolicyTest` 4, `FileSyncStateStoreTest` 4, `JsonFileSyncRemoteGatewayTest` 2, `PersistedAccessTokenProviderTest` 1, `LibraryViewModelSyncStatusTest` 2 y el resto 21.
 
-Casos cubiertos por `SyncOrchestratorTest`:
+Casos cubiertos por las pruebas nuevas:
 
-- Sin remoto: sube biblioteca local y persiste metadatos/snapshot.
-- Remoto modificado y local sin cambios: descarga y no sube.
-- Cambios en ambos lados: fusiona y sube resultado.
-- Checksum remoto inválido: rechaza con `SyncException`.
+- Motor de fusión: sin remoto, descarga remota, idempotencia, subida local, fusión disjunta, conflicto por mismo campo, borrado propagado, borrado vs edición y ausencia de base común.
+- Orquestador: subida/descarga/fusión, checksum inválido rechazado y `conflictDetails` propagado.
+- Coordinador: dos instalaciones con un remoto falso compartido; creación en A, edición en B, borrado en A y conflicto offline conservando `keptTitle`/`conflictCopyTitle`.
+- Gateway Drive con `HttpServer` local: creación y lectura, reintento de 503, reintento de 429 con `Retry-After`, 409 sin reintento y limpieza de token en 401. El mapeo de 412 está implementado en código, sin prueba dedicada.
+- Persistencia del token cifrado, política de reintentos del worker y clasificación de fallos de la interfaz.
 
-Limitaciones de esta ejecución:
+Pendiente:
 
-- Compilación/suite Android completa sigue pendiente de verificación estable en este entorno (la caché de Gradle 9.6.1 se corrompió durante la sesión y se reparó limpiando `caches/9.6.1` y `.gradle` local; conviene rerun completo).
-- No hay cliente Drive real, autenticación Google, UI de sincronización ni WorkManager implementados todavía.
-- No hay pruebas instrumentadas de sincronización.
+- Smoke test real de `appDataFolder` con cuenta Google (D-043).
+- Validación real entre dos instalaciones/dispositivos Android.
+- Pruebas instrumentadas de sincronización y del flujo Google; `connectedDebugAndroidTest` no se ejecutó en este slice.
+- Versión futura no soportada, doble borrado, documento grande y paridad con la web.
+- El token de `AuthorizationClient` no se renueva automáticamente: si caduca exige reautorización desde la UI.

@@ -1,6 +1,6 @@
 # Compilación y entorno
 
-> **Estado:** Fase 1 aprobada y Fase 2 aprobada (incluida ampliación 2b). Existe proyecto Gradle, los módulos `:app:shared` y `:app:android`, persistencia Room en versión 2 con migración `1 → 2`, CRUD local y pruebas ejecutadas. Fase 3 en progreso en `app/Fase-3-Sincronizacion-Drive`: motor de sync, gateway Drive y autorización Google Android integrados; sin validación real con cuenta Google/Drive. Los comandos de este documento se han ejecutado en Windows; los resultados reales están en `docs/SEGUIMIENTO.md`.
+> **Estado:** Fases 0, 1, 2 y 2b aprobadas. Existe proyecto Gradle, los módulos `:app:shared` y `:app:android`, persistencia Room en versión 2 con migración `1 → 2`, CRUD local y pruebas ejecutadas. Fase 3 en progreso en `app/Fase-3-Sincronizacion-Drive`: motor de sync, gateway Drive con ETag y reintentos, token cifrado, WorkManager y UI de conflictos integrados; sin validación real con cuenta Google/Drive ni entre dos dispositivos. Los comandos de este documento se han ejecutado en Windows; los resultados reales están en `docs/SEGUIMIENTO.md`.
 
 ## 1. Requisitos
 
@@ -167,6 +167,9 @@ mobile/
 | Room Compiler | 2.8.5 | `:app:android` (KSP) | 2 |
 | Room Testing | 2.8.5 | `:app:android` (androidTest) | 2 |
 | KSP | 2.3.15 | Plugin de `:app:android` | 2 |
+| Play Services Auth | 21.3.0 | `:app:android` | 3 |
+| WorkManager Runtime KTX | 2.10.0 | `:app:android` | 3 |
+| Security Crypto | 1.1.0-alpha06 | `:app:android` | 3 |
 
 Las versiones se declaran en `gradle/libs.versions.toml`.
 
@@ -235,6 +238,8 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 | Lint avisa de `targetSdk 36` y de API 37 disponible | Intencionado | Se actualizará en una fase posterior con pruebas completas |
 | `navigation-compose 2.10.2` exige `compileSdk 37` | Resuelto | Fijado `navigation-compose 2.9.8` (D-035) |
 | El plugin de Room debe copiar el esquema a los assets de test | Resuelto | `schemaDirectory` y tarea `copyRoomSchemasToAndroidTestAssets` |
+| `AuthorizationClient` no entrega refresh token | Limitación conocida | La UI debe autorizar de nuevo cuando caduque el token |
+| `security-crypto` 1.1.0-alpha06 es versión alpha | Aceptado temporalmente en Fase 3 | Revisar la dependencia antes de publicar |
 
 ## 11. Registro de builds
 
@@ -258,6 +263,13 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 | 2026-12-13 | 2b | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | 21 pruebas en AVD API 37, 0 fallos |
 | 2026-12-13 | 2b | `.\gradlew.bat :app:android:lintDebug` | 0 errores, 2 avisos intencionados |
 | 2026-12-13 | 2b | `.\gradlew.bat :app:android:assembleDebug` | APK generado |
+| 2026-12-15 | 3 | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` | **BUILD SUCCESSFUL** |
+| 2026-12-15 | 3 | `.\gradlew.bat :app:shared:test --console=plain --no-daemon` | 104 pruebas, 0 fallos |
+| 2026-12-15 | 3 | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*" --tests "com.yukiteka.android.ui.library.*" --console=plain --no-daemon` | 23 pruebas, 0 fallos |
+| 2026-12-15 | 3 | `.\gradlew.bat :app:android:testDebugUnitTest --console=plain --no-daemon` | 44 pruebas, 0 fallos |
+| 2026-12-15 | 3 | `.\gradlew.bat :app:android:assembleDebug --console=plain --no-daemon` | APK generado |
+| 2026-12-15 | 3 | `.\gradlew.bat :app:android:lintDebug --console=plain --no-daemon` | 0 errores, 2 avisos (`OldTargetApi`, `GradleDependency`) |
+| 2026-12-15 | 3 | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | No ejecutado en este slice |
 
 ## 12. Decisiones relacionadas
 
@@ -265,5 +277,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 - ADR-0002: baseline Android y toolchain.
 - ADR-0008: persistencia local con Room.
 - ADR-0009: colecciones, volúmenes y formatos físico/digital.
+- ADR-0010: motor de sincronización conservador.
+- ADR-0011: WorkManager, token cifrado y reintentos de Drive.
 - `docs/TESTING.md`: estrategia y resultados de pruebas.
 - `docs/SECURITY_PRIVACY.md`: secretos y firma.

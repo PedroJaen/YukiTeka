@@ -4,12 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.yukiteka.android.data.sync.AndroidSyncCoordinator
+import com.yukiteka.android.data.sync.DriveConflictException
+import com.yukiteka.android.data.sync.DriveHttpException
+import com.yukiteka.android.data.sync.DriveNotConnectedException
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationType
 import com.yukiteka.shared.model.ReadingStatus
 import com.yukiteka.shared.query.PublicationQuery
 import com.yukiteka.shared.query.PublicationSort
 import com.yukiteka.shared.repository.PublicationRepository
+import com.yukiteka.shared.sync.PublicationConflict
+import com.yukiteka.shared.sync.SyncException
+import com.yukiteka.shared.sync.SyncRunResult
+import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,7 +48,45 @@ data class LibraryUiState(
             query.statuses.isNotEmpty()
 }
 
-data class SyncStatusMessage(val success: Boolean, val conflicts: Int = 0)
+enum class SyncFailure {
+    NONE,
+    AUTHORIZATION,
+    REMOTE_CONFLICT,
+    NETWORK,
+    INVALID_DATA,
+    UNKNOWN,
+}
+
+data class SyncStatusMessage(
+    val success: Boolean,
+    val conflicts: Int = 0,
+    val conflictDetails: List<PublicationConflict> = emptyList(),
+    val failure: SyncFailure = SyncFailure.NONE,
+)
+
+internal fun syncStatusFrom(result: Result<SyncRunResult>): SyncStatusMessage {
+    return result.fold(
+        onSuccess = { run ->
+            SyncStatusMessage(
+                success = true,
+                conflicts = run.conflicts,
+                conflictDetails = run.conflictDetails,
+            )
+        },
+        onFailure = { error ->
+            SyncStatusMessage(success = false, failure = classifySyncFailure(error))
+        },
+    )
+}
+
+internal fun classifySyncFailure(error: Throwable): SyncFailure = when {
+    error is DriveNotConnectedException -> SyncFailure.AUTHORIZATION
+    error is DriveHttpException && (error.statusCode == 401 || error.statusCode == 403) -> SyncFailure.AUTHORIZATION
+    error is DriveConflictException -> SyncFailure.REMOTE_CONFLICT
+    error is IOException -> SyncFailure.NETWORK
+    error is SyncException -> SyncFailure.INVALID_DATA
+    else -> SyncFailure.UNKNOWN
+}
 
 class LibraryViewModel(
     private val repository: PublicationRepository,
@@ -121,11 +166,7 @@ class LibraryViewModel(
         if (syncState.value.isSyncing) return
         viewModelScope.launch {
             syncState.update { it.copy(isSyncing = true, status = null) }
-            val status = runCatching { coordinator.sync() }
-                .fold(
-                    onSuccess = { SyncStatusMessage(success = true, conflicts = it.conflicts) },
-                    onFailure = { SyncStatusMessage(success = false) },
-                )
+            val status = syncStatusFrom(runCatching { coordinator.sync() })
             syncState.update { it.copy(isSyncing = false, status = status) }
         }
     }
@@ -140,16 +181,8 @@ class LibraryViewModel(
         viewModelScope.launch {
             syncState.update { it.copy(isDriveSyncing = true, driveStatus = null) }
             val result = runCatching { coordinator.sync() }
-            if (result.isFailure) {
-                val error = result.exceptionOrNull()
-                if (error is com.yukiteka.android.data.sync.DriveHttpException && error.statusCode in listOf(401, 403)) {
-                    onAuthError()
-                }
-            }
-            val status = result.fold(
-                onSuccess = { SyncStatusMessage(success = true, conflicts = it.conflicts) },
-                onFailure = { SyncStatusMessage(success = false) },
-            )
+            val status = syncStatusFrom(result)
+            if (status.failure == SyncFailure.AUTHORIZATION) onAuthError()
             syncState.update { it.copy(isDriveSyncing = false, driveStatus = status) }
         }
     }

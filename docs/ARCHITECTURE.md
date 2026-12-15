@@ -1,6 +1,6 @@
 # Arquitectura de YukiTeka
 
-> **Estado:** Fase 1 aprobada y Fase 2 en revisión. Existe la estructura Gradle, el dominio compartido, el contrato JSON serializable, la persistencia local Room y el CRUD con navegación Compose. La ampliación de colecciones, volúmenes y formatos físico/digital está implementada en la rama `app/Modelo-Colecciones`, pendiente de aprobación. No hay autenticación ni sincronización. Las secciones que describen esas piezas indican en qué fase se implementarán.
+> **Estado:** Fases 0, 1, 2 y 2b aprobadas. Existe la estructura Gradle, el dominio compartido, el contrato JSON serializable, la persistencia local Room y el CRUD con navegación Compose. La Fase 3 está en progreso en `app/Fase-3-Sincronizacion-Drive`: autenticación Google, gateway Drive, reintentos, WorkManager y UI de conflictos implementados; pendiente de validación real con cuenta Google y dos dispositivos.
 
 ## 1. Contexto y objetivos
 
@@ -151,12 +151,12 @@ La publicidad se implementará en la Fase 5 y no contaminará el dominio.
 | `com.yukiteka.shared.validation` | `PublicationValidator`, `LibraryValidator`, `Identifiers` y errores tipados |
 | `com.yukiteka.shared.json` | DTOs internos, mappers, `LibraryJson` y checksum canónico |
 | `com.yukiteka.shared.repository` | Interfaces `PublicationRepository` y `LibraryRepository`, sin implementación |
-| `com.yukiteka.shared.sync` | Interfaz `SyncService` y errores tipados, sin implementación |
-| `com.yukiteka.shared.auth` | Interfaz `AuthService` y modelos de cuenta, sin implementación |
+| `com.yukiteka.shared.sync` | Contratos iniciales de sincronización; la implementación concreta está en 5.8 |
+| `com.yukiteka.shared.auth` | Contratos iniciales de autenticación; Android usa Google Identity (5.8) |
 | `com.yukiteka.android` | `MainActivity` y tema Compose; la pantalla placeholder de la Fase 1 se sustituyó en la Fase 2 |
 | `com.yukiteka.android.ui` | Interfaz mínima con recursos en inglés y español |
 
-Las interfaces de repositorio, sincronización y autenticación existen para fijar los límites entre capas. No tienen implementaciones ficticias ni devuelven datos simulados.
+Las interfaces fijan los límites entre capas. La sincronización y la autenticación tienen una implementación real en la Fase 3 (5.8); no se usan datos simulados en producción.
 
 ### 5.7. Implementado en la Fase 2
 
@@ -173,7 +173,26 @@ Las interfaces de repositorio, sincronización y autenticación existen para fij
 | `com.yukiteka.android.ui` | `YukiTekaNavHost`, pantallas de lista, detalle y edición con sus ViewModels |
 | `com.yukiteka.android.debug` | `DebugSeed` y `DebugYukiTekaApplication`, solo en la variante `debug` |
 
-El CRUD es local. La sincronización con Google Drive se implementará en la Fase 3; hasta entonces no hay llamadas remotas ni datos simulados en producción.
+El CRUD es local. La sincronización con Google Drive implementada en la Fase 3 se describe en 5.8; no hay datos simulados en producción.
+
+### 5.8. Implementado en la Fase 3 (en progreso)
+
+| Paquete o clase | Contenido |
+|---|---|
+| `com.yukiteka.shared.sync` | `LibraryMergeEngine`, `SyncOrchestrator`, contratos y `SyncRunResult.conflictDetails`; mantiene tombstones y copias de conflicto sin depender de Android |
+| `com.yukiteka.android.data.sync` | `AndroidSyncCoordinator` con `Mutex` y backup previo; `FileSyncStateStore`; `JsonFileSyncRemoteGateway` local; `GoogleDriveAuth`; `DriveAppDataRemoteGateway`; excepciones tipadas; `DriveTokenStore`, `EncryptedDriveTokenStore` y `PersistedAccessTokenProvider`; `AndroidDeviceIdProvider`; `DriveSyncWorker` y `DriveWorkerPolicy` |
+| `com.yukiteka.android` | `AppContainer` separa el coordinador local del de Drive; `YukiTekaApplication` programa la sincronización periódica |
+| `com.yukiteka.android.ui` | `YukiTekaNavHost` autoriza y programa el trabajo inmediato; `LibraryViewModel` clasifica fallos; `LibraryScreen` muestra conflictos y mensajes específicos |
+
+Características verificadas localmente:
+
+- Sincronización local-first del documento completo; no hay cola por registro.
+- Control de concurrencia con ETag/`If-Match`; 409/412 son conflictos y 401/403 limpian el token.
+- Reintentos de 408/429/5xx y errores de red con backoff exponencial acotado a 3 intentos y `Retry-After` numérico.
+- WorkManager 2.10.0 con periodicidad de 12 h y flexibilidad de 15 min, más una ejecución única tras autorizar.
+- Token de acceso cifrado en `EncryptedSharedPreferences`; `AuthorizationClient` no entrega refresh token.
+- Copias `pre-sync-<epochMillis>.json` en almacenamiento privado antes de aplicar una fusión.
+- Validación real contra Drive, entre dos dispositivos y compatibilidad con la web: pendiente.
 
 ## 6. Baseline Android
 
@@ -192,6 +211,9 @@ El CRUD es local. La sincronización con Google Drive se implementará en la Fas
 | Navigation Compose | 2.9.8 (fijado por `compileSdk 36`; ver D-035) |
 | Room | 2.8.5 |
 | KSP | 2.3.15 |
+| Play Services Auth | 21.3.0 |
+| WorkManager | 2.10.0 |
+| Security Crypto | 1.1.0-alpha06 |
 | Build Tools | 36.0.0, seleccionada por AGP |
 
 Notas:
@@ -220,11 +242,12 @@ La escritura local es inmediata. La sincronización con Drive se realiza despué
 ### 7.3. Sincronización
 
 ```text
-Room (cambios pendientes)
-    → Sync Engine
-    → Drive appDataFolder (library.json)
-    → validación y fusión
-    → Room
+Room (snapshot local)
+    → AndroidSyncCoordinator (backup previo)
+    → SyncOrchestrator + LibraryMergeEngine
+    → Drive appDataFolder (library.json, ETag/If-Match)
+    → resultado fusionado y metadatos
+    → Room + FileSyncStateStore
 ```
 
 ## 8. Persistencia local
@@ -281,15 +304,16 @@ La estrategia completa está en `docs/SYNC.md`. Resumen:
 - Reintentos y recuperación de errores.
 - Ninguna pérdida silenciosa de información.
 
-La compartición de `appDataFolder` entre clientes Android y web es una **puerta crítica**: debe validarse con una prueba de concepto antes de implementar la sincronización completa.
+La compartición de `appDataFolder` entre clientes Android y web sigue siendo una **puerta crítica**: la implementación Android asume D-043 y la validación real con cuenta Google, y más adelante con la web, queda pendiente antes de cerrar la fase.
 
 ## 11. Autenticación y Google Drive
 
 ### Android
 
-- Google Identity / Credential Manager.
-- Scope mínimo: `https://www.googleapis.com/auth/drive.appdata`.
-- Cliente OAuth Android vinculado al `applicationId` y a las huellas SHA-1 de las variantes de desarrollo y release.
+- Google Identity `AuthorizationClient` con scope mínimo `https://www.googleapis.com/auth/drive.appdata`.
+- Cliente OAuth Android vinculado al `applicationId` y a la huella SHA-1 de depuración; la de release se añadirá con la firma de producción.
+- Token de acceso cifrado en `EncryptedSharedPreferences`; sin refresh token, la caducidad exige reautorización desde la UI.
+- WorkManager programa la sincronización periódica y una ejecución inmediata tras autorizar.
 
 ### Web
 
@@ -385,7 +409,7 @@ La valoración personal nunca se rellenará desde una API externa. El usuario re
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| `appDataFolder` no compartido entre clientes | Crítico | Prueba de concepto en Fase 3; alternativas documentadas |
+| `appDataFolder` no compartido entre clientes | Crítico | Smoke test pendiente antes de cerrar Fase 3; alternativas requieren aprobación |
 | Conflictos de sincronización | Alto | Copias de conflicto, backups y pruebas concurrentes |
 | Evolución del esquema | Alto | Versionado estricto y modo lectura para versiones superiores |
 | Búsqueda multilingüe | Medio-alto | Normalización Unicode y pruebas con varios alfabetos |
@@ -397,14 +421,14 @@ La valoración personal nunca se rellenará desde una API externa. El usuario re
 
 | Área | Estado |
 |---|---|
-| Documentación | Fase 0 y Fase 1 aprobadas; Fase 2 en revisión |
+| Documentación | Fases 0, 1, 2 y 2b aprobadas; Fase 3 en revisión |
 | Estructura Gradle | Implementada (Fase 1) |
-| Modelo de dominio | Implementado (Fase 1); colecciones y volúmenes implementados en `app/Modelo-Colecciones`, en revisión |
-| Contrato JSON y validación | Implementados (Fase 1); versión 2 con colecciones en revisión |
+| Modelo de dominio | Implementado (Fase 1); colecciones y volúmenes aprobados en 2b |
+| Contrato JSON y validación | Implementados (Fase 1); versión 2 aprobada en 2b |
 | App Compose e i18n | Implementadas (Fases 1 y 2) |
-| Room, repositorios y CRUD local | Implementados (Fase 2); Room v2 con migración `1 → 2` en revisión |
+| Room, repositorios y CRUD local | Implementados (Fase 2); Room v2 con migración `1 → 2` aprobada en 2b |
 | Búsqueda, filtros y ordenación | Implementados (Fase 2) |
-| Google Drive | Planificado (Fase 3) |
+| Google Drive | Implementado en Fase 3 en progreso; sin validación real |
 | Web | Planificada (Fase 6) |
 | AdMob | Planificado (Fase 5) |
 | Docker | Planificado (Fase 7) |

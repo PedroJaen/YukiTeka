@@ -6,14 +6,17 @@ import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
 import com.yukiteka.shared.model.ReadingStatus
+import com.yukiteka.shared.sync.RemoteDocumentRef
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.net.InetSocketAddress
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicInteger
 
 class DriveAppDataRemoteGatewayTest {
     private lateinit var server: HttpServer
@@ -35,13 +38,10 @@ class DriveAppDataRemoteGatewayTest {
     @Test
     fun readReturnsNullWhenNoFile() = runBlocking {
         server.createContext("/files") { exchange ->
-            val body = """{"files":[]}"""
-            exchange.sendResponseHeaders(200, body.toByteArray().size.toLong())
-            exchange.responseBody.use { it.write(body.toByteArray()) }
+            respond(exchange, 200, """{"files":[]}""")
         }
-        val gateway = gateway()
 
-        val result = gateway.read()
+        val result = gateway().read()
 
         assertNull(result)
     }
@@ -54,54 +54,146 @@ class DriveAppDataRemoteGatewayTest {
             val uri = exchange.requestURI.toString()
             when {
                 method == "GET" && uri.contains("spaces=appDataFolder") -> {
-                    val body = if (stored == null) """{"files":[]}""" else """{"files":[{"id":"file-1","name":"library.json","modifiedTime":"2026-12-14T12:00:00Z"}]}"""
+                    val body = if (stored == null) """{"files":[]}""" else """{"files":[{"id":"file-1","name":"library.json","modifiedTime":"2026-12-14T12:00:00Z","etag":"etag-1"}]}"""
                     respond(exchange, 200, body)
                 }
-                method == "GET" && uri.contains("alt=media") -> {
-                    respond(exchange, 200, stored ?: "")
-                }
+                method == "GET" && uri.contains("alt=media") -> respond(exchange, 200, stored ?: "")
                 method == "POST" && uri.contains("uploadType=multipart") -> {
                     stored = extractPayload(exchange.requestBody.readBytes().toString(Charsets.UTF_8))
-                    respond(exchange, 200, """{"id":"file-1","name":"library.json","modifiedTime":"2026-12-14T12:00:00Z"}""")
+                    respond(exchange, 200, """{"id":"file-1","name":"library.json","modifiedTime":"2026-12-14T12:00:00Z","etag":"etag-1"}""")
                 }
                 else -> respond(exchange, 404, """{"error":"not found"}""")
             }
         }
 
         val gateway = gateway()
-        val doc = LibraryDocument(
-            libraryId = "lib-1",
-            createdAt = now,
-            updatedAt = now,
-            publications = listOf(
-                Publication(
-                    id = "11111111-2222-4333-8444-555555555555",
-                    title = "Dune",
-                    type = PublicationType.BOOK,
-                    kind = PublicationKind.SINGLE,
-                    status = ReadingStatus.UNREAD,
-                    createdAt = now,
-                    updatedAt = now,
-                    revision = 1,
-                ),
-            ),
-        )
+        val doc = sampleDocument()
 
         val ref = gateway.write(doc, null)
         val snapshot = gateway.read()
 
         assertEquals("file-1", ref.fileId)
+        assertEquals("etag-1", ref.etag)
         assertEquals(doc, snapshot?.document)
     }
 
-    private fun gateway(): DriveAppDataRemoteGateway {
+    @Test
+    fun retriesServerErrorAndSucceeds() = runBlocking {
+        val attempts = AtomicInteger()
+        server.createContext("/files") { exchange ->
+            if (attempts.incrementAndGet() == 1) {
+                respond(exchange, 503, """{"error":"temporarily unavailable"}""")
+            } else {
+                respond(exchange, 200, """{"files":[]}""")
+            }
+        }
+
+        assertNull(gateway().read())
+        assertEquals(2, attempts.get())
+    }
+
+    @Test
+    fun retriesRateLimitAndSucceeds() = runBlocking {
+        val uploads = AtomicInteger()
+        server.createContext("/files") { exchange ->
+            val method = exchange.requestMethod
+            val uri = exchange.requestURI.toString()
+            when {
+                method == "GET" && uri.contains("spaces=appDataFolder") -> respond(exchange, 200, """{"files":[]}""")
+                method == "POST" && uri.contains("uploadType=multipart") -> {
+                    exchange.requestBody.readBytes()
+                    if (uploads.incrementAndGet() == 1) {
+                        exchange.responseHeaders.set("Retry-After", "0")
+                        respond(exchange, 429, """{"error":"rate limit"}""")
+                    } else {
+                        respond(exchange, 200, """{"id":"file-1","etag":"etag-1"}""")
+                    }
+                }
+                else -> respond(exchange, 404, """{"error":"not found"}""")
+            }
+        }
+
+        val ref = gateway().write(sampleDocument(), null)
+
+        assertEquals("file-1", ref.fileId)
+        assertEquals(2, uploads.get())
+    }
+
+    @Test
+    fun conflictIsSurfacedWithoutRetry() = runBlocking {
+        val patches = AtomicInteger()
+        server.createContext("/files") { exchange ->
+            val method = exchange.requestMethod
+            val uri = exchange.requestURI.toString()
+            when {
+                method == "GET" && uri.contains("/files/file-1") -> {
+                    respond(exchange, 200, """{"id":"file-1","name":"library.json","etag":"server-etag"}""")
+                }
+                exchange.requestHeaders.getFirst("X-HTTP-Method-Override") == "PATCH" -> {
+                    exchange.requestBody.readBytes()
+                    patches.incrementAndGet()
+                    respond(exchange, 409, """{"error":"conflict"}""")
+                }
+                else -> respond(exchange, 404, """{"error":"not found"}""")
+            }
+        }
+
+        val error = runCatching {
+            gateway().write(sampleDocument(), RemoteDocumentRef(fileId = "file-1", etag = "local-etag"))
+        }.exceptionOrNull()
+
+        assertTrue(error is DriveConflictException)
+        assertEquals(1, patches.get())
+    }
+
+    @Test
+    fun authorizationErrorClearsStoredToken() = runBlocking {
+        val tokenProvider = FakeTokenProvider()
+        server.createContext("/files") { exchange -> respond(exchange, 401, """{"error":"unauthorized"}""") }
+
+        val error = runCatching { gateway(tokenProvider).read() }.exceptionOrNull()
+
+        assertTrue(error is DriveHttpException)
+        assertEquals(401, (error as DriveHttpException).statusCode)
+        assertTrue(tokenProvider.cleared)
+    }
+
+    private fun gateway(tokenProvider: AccessTokenProvider = FakeTokenProvider()): DriveAppDataRemoteGateway {
         return DriveAppDataRemoteGateway(
-            accessTokenProvider = object : AccessTokenProvider {
-                override suspend fun getAccessToken(): String = "test-token"
-            },
+            accessTokenProvider = tokenProvider,
             baseUrl = baseUrl,
             uploadBaseUrl = baseUrl,
+            initialBackoffMs = 0,
         )
+    }
+
+    private fun sampleDocument(): LibraryDocument = LibraryDocument(
+        libraryId = "lib-1",
+        createdAt = now,
+        updatedAt = now,
+        publications = listOf(
+            Publication(
+                id = "11111111-2222-4333-8444-555555555555",
+                title = "Dune",
+                type = PublicationType.BOOK,
+                kind = PublicationKind.SINGLE,
+                status = ReadingStatus.UNREAD,
+                createdAt = now,
+                updatedAt = now,
+                revision = 1,
+            ),
+        ),
+    )
+
+    private class FakeTokenProvider : AccessTokenProvider {
+        var cleared = false
+            private set
+
+        override suspend fun getAccessToken(): String = "test-token"
+
+        override fun clearAccessToken() {
+            cleared = true
+        }
     }
 
     private fun respond(exchange: com.sun.net.httpserver.HttpExchange, code: Int, body: String) {
@@ -111,7 +203,6 @@ class DriveAppDataRemoteGatewayTest {
     }
 
     private fun extractPayload(multipart: String): String {
-        // Payload is the JSON body in the second multipart part.
         val parts = multipart.split("--yukiteka-sync-boundary")
         val contentPart = parts.firstOrNull { it.contains("\"format\"") || it.contains("\"libraryId\"") }
             ?: error("No content part found")

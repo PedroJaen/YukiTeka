@@ -52,6 +52,8 @@ data class PublicationConflict(
     val originalId: String,
     val conflictCopyId: String,
     val reason: ConflictReason,
+    val keptTitle: String = "",
+    val conflictCopyTitle: String = "",
 )
 
 enum class ConflictReason {

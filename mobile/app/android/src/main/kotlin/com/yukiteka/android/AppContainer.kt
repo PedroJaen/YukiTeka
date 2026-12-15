@@ -3,11 +3,13 @@ package com.yukiteka.android
 import android.content.Context
 import com.yukiteka.android.data.RoomPublicationRepository
 import com.yukiteka.android.data.local.YukiTekaDatabase
+import com.yukiteka.android.data.sync.AndroidDeviceIdProvider
 import com.yukiteka.android.data.sync.AndroidSyncCoordinator
 import com.yukiteka.android.data.sync.DriveAppDataRemoteGateway
+import com.yukiteka.android.data.sync.EncryptedDriveTokenStore
 import com.yukiteka.android.data.sync.FileSyncStateStore
 import com.yukiteka.android.data.sync.JsonFileSyncRemoteGateway
-import com.yukiteka.android.data.sync.MemoryAccessTokenProvider
+import com.yukiteka.android.data.sync.PersistedAccessTokenProvider
 import com.yukiteka.shared.repository.PublicationRepository
 import com.yukiteka.shared.service.PublicationService
 import java.io.File
@@ -20,17 +22,26 @@ import java.io.File
  * phase.
  */
 class AppContainer(context: Context) {
-    private val database: YukiTekaDatabase = YukiTekaDatabase.build(context)
+    private val appContext = context.applicationContext
+    private val database: YukiTekaDatabase = YukiTekaDatabase.build(appContext)
     private val roomPublicationRepository = RoomPublicationRepository(database.publicationDao())
+    private val deviceIdProvider = AndroidDeviceIdProvider(appContext)
 
     val publicationRepository: PublicationRepository = roomPublicationRepository
 
     val publicationService: PublicationService = PublicationService(
         repository = publicationRepository,
-        lastModifiedBy = CLIENT_ID,
+        lastModifiedBy = deviceIdProvider(),
     )
 
-    val accessTokenProvider = MemoryAccessTokenProvider()
+    /**
+     * The access token is stored encrypted so WorkManager can sync after a
+     * process restart. AuthorizationClient does not provide a refresh token,
+     * so an expired token still requires a new authorization from the UI.
+     */
+    val accessTokenProvider: PersistedAccessTokenProvider by lazy {
+        PersistedAccessTokenProvider(EncryptedDriveTokenStore(appContext))
+    }
 
     /**
      * Local file-backed sync coordinator for manual/debug use (no Google Drive/auth).
@@ -38,17 +49,17 @@ class AppContainer(context: Context) {
      */
     val localSyncCoordinator: AndroidSyncCoordinator = AndroidSyncCoordinator(
         localStore = roomPublicationRepository,
-        remote = JsonFileSyncRemoteGateway(File(context.filesDir, "sync/local-remote-library.json")),
-        stateStore = FileSyncStateStore(File(context.filesDir, "sync-local")),
-        deviceIdProvider = { CLIENT_ID },
+        remote = JsonFileSyncRemoteGateway(File(appContext.filesDir, "sync/local-remote-library.json")),
+        stateStore = FileSyncStateStore(File(appContext.filesDir, "sync-local")),
+        deviceIdProvider = { deviceIdProvider() },
     )
 
     /** Real Drive appDataFolder coordinator (requires Google authorization/token). */
     val driveSyncCoordinator: AndroidSyncCoordinator = AndroidSyncCoordinator(
         localStore = roomPublicationRepository,
         remote = DriveAppDataRemoteGateway(accessTokenProvider),
-        stateStore = FileSyncStateStore(File(context.filesDir, "sync-drive")),
-        deviceIdProvider = { CLIENT_ID },
+        stateStore = FileSyncStateStore(File(appContext.filesDir, "sync-drive")),
+        deviceIdProvider = { deviceIdProvider() },
     )
 
     // Default manual action remains local until Drive is connected in UI.
