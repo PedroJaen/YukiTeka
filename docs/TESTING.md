@@ -282,8 +282,8 @@ Las pruebas automáticas ejecutadas contra remotos falsos y HTTP simulado cubren
 
 ## 11. Limitaciones actuales
 
-- Existe persistencia Room y CRUD local; la autenticación y sincronización Drive están implementadas en la rama de Fase 3, pero no validadas con cuenta real.
-- Existen motor de fusión, orquestador, store local, gateway Drive simulado, WorkManager y UI de conflictos con pruebas automáticas; no hay prueba real de Drive ni de dos dispositivos.
+- Existe persistencia Room y CRUD local; la autenticación y la conexión con Drive están implementadas y verificadas manualmente en un dispositivo real con cuenta Google.
+- Existen motor de fusión, orquestador, store local, gateway Drive simulado, WorkManager y UI de conflictos con pruebas automáticas; falta el smoke test real completo de Drive y la validación entre dos dispositivos.
 - No existe proyecto web.
 - La migración histórica `1 → 2` está cubierta; no hay migraciones anteriores.
 - No hay prueba automatizada de paridad de claves entre `values/` y `values-es/`; la revisión es manual.
@@ -291,7 +291,7 @@ Las pruebas automáticas ejecutadas contra remotos falsos y HTTP simulado cubren
 
 ### Fase 3 — Sincronización (2026-12-15)
 
-**Estado:** Implementación en progreso verificada localmente; pendiente de validación real con cuenta Google y dos dispositivos.
+**Estado:** Implementación en progreso verificada localmente; conexión con cuenta Google real verificada manualmente en Android. Pendiente del smoke test completo y de dos dispositivos.
 
 | Comprobación | Método | Resultado |
 |---|---|---|
@@ -302,6 +302,7 @@ Las pruebas automáticas ejecutadas contra remotos falsos y HTTP simulado cubren
 | APK de depuración | `.\gradlew.bat :app:android:assembleDebug --console=plain --no-daemon` | **BUILD SUCCESSFUL** |
 | Lint de depuración | `.\gradlew.bat :app:android:lintDebug --console=plain --no-daemon` | **BUILD SUCCESSFUL**: 0 errores, 2 avisos (`OldTargetApi`, `GradleDependency`) |
 | Revisión de diff | `git diff --check` | Sin errores; solo avisos CRLF→LF en cinco archivos compartidos de sync |
+| Comprobación manual en dispositivo real | Usuario: autorización Google y “Sync Drive” con el APK corregido | **Correcto**: ya conecta, sin HTTP 400 |
 
 Distribución real de pruebas en la última ejecución:
 

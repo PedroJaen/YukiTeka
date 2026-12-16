@@ -513,7 +513,7 @@ Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `Pu
 
 ## 2026-12-16 — Diagnóstico adicional de error HTTP 400 en Drive sync
 
-**Estado:** Corrección de diagnóstico local en la rama `app/Fase-3-Sincronizacion-Drive`. Pendiente de validación en dispositivo real. No hay push ni merge.
+**Estado:** Conexión Drive confirmada en dispositivo real por el usuario tras la corrección. Pendiente del smoke test completo D-043 y de la validación entre dos instalaciones Android. No hay push ni merge.
 
 ### Trabajo realizado
 
@@ -546,13 +546,13 @@ Todos los comandos se ejecutaron desde `mobile/`.
 | Pruebas completas shared + Android | `.\gradlew.bat :app:shared:test :app:android:testDebugUnitTest --console=plain --no-daemon` | BUILD SUCCESSFUL (104 + 47 pruebas, 0 fallos) |
 | Lint de depuración | `.\gradlew.bat :app:android:lintDebug --console=plain --no-daemon` | BUILD SUCCESSFUL: 0 errores, 2 avisos (`OldTargetApi`, `GradleDependency`) |
 | Build de depuración | `.\gradlew.bat :app:android:assembleDebug --console=plain --no-daemon` | BUILD SUCCESSFUL, APK generado |
+| Comprobación manual en dispositivo real | Usuario con el APK de la corrección: autorización Google y acción “Sync Drive” | **Correcto**: ya conecta, sin HTTP 400 |
 
 ### Pendiente
 
-- Instalar el APK debug con este diagnóstico en el dispositivo real.
-- Repetir “Sync Drive” con el APK corregido para confirmar que desaparece el HTTP 400.
+- Ejecutar el smoke test real de Drive (D-043): crear/editar/borrar, sincronizar y verificar `appDataFolder`.
+- Validar sincronización entre dos instalaciones Android reales (§3.3 de `docs/SYNC.md`).
 - Si aparece otro error, pulsar **Copiar detalle** y pegar el contenido completo para diagnosticarlo.
-- Smoke test real de Drive (D-043) y validación de 2 instalaciones Android (§3.3 de `docs/SYNC.md`).
 
 ---
 

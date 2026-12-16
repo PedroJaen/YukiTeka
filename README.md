@@ -9,7 +9,7 @@ El proyecto se compone de dos clientes que compartirán la misma biblioteca medi
 
 La aplicación será gratuita para el usuario y podrá monetizarse mediante publicidad discreta, sin interrumpir la navegación ni la lectura.
 
-> **Estado actual:** Fases 0, 1 y 2 aprobadas (incluida la ampliación 2b de colecciones). Existe estructura Gradle, dominio compartido, contrato JSON v2 con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros, ordenación, colecciones, alta masiva y ordenación de volúmenes. La Fase 3 (autenticación Google y sincronización con Drive) está en progreso: existe motor de fusión + orquestador en `:app:shared`, store local de metadatos/snapshot y backups, gateway Drive `appDataFolder` con `If-Match`, reintentos/backoff y manejo de 401/403/409/412/429/5xx, flujo de autorización Google Identity, token cifrado para WorkManager, sincronización manual y periódica fuera del hilo principal, y UI con detalle de conflictos. **No** hay integración Drive validada con cuenta real ni validación real en dos dispositivos; la simulación con dos coordinadores y remoto falso sí está cubierta por pruebas automáticas.
+> **Estado actual:** Fases 0, 1 y 2 aprobadas (incluida la ampliación 2b de colecciones). Existe estructura Gradle, dominio compartido, contrato JSON v2 con pruebas, persistencia local Room y CRUD de publicaciones con búsqueda, filtros, ordenación, colecciones, alta masiva y ordenación de volúmenes. La Fase 3 (autenticación Google y sincronización con Drive) está en progreso: existe motor de fusión + orquestador en `:app:shared`, store local de metadatos/snapshot y backups, gateway Drive `appDataFolder` con `If-Match`, reintentos/backoff y manejo de 401/403/409/412/429/5xx, flujo de autorización Google Identity, token cifrado para WorkManager, sincronización manual y periódica fuera del hilo principal, y UI con detalle de conflictos. La conexión y autorización con una cuenta Google real ya funciona en dispositivo Android; **no** está completado el smoke test de extremo a extremo ni la validación real en dos dispositivos; la simulación con dos coordinadores y remoto falso sí está cubierta por pruebas automáticas.
 
 ---
 
@@ -49,7 +49,7 @@ Además de ser una aplicación real, YukiTeka sirve como **demostración prácti
 | 1 | Estructura Android, dominio y contrato JSON | Aprobada |
 | 2 | Persistencia local Room y CRUD | Aprobada |
 | 2b | Colecciones, volúmenes y formatos físico/digital | Aprobada |
-| 3 | Autenticación Google y sincronización Drive | En progreso en `app/Fase-3-Sincronizacion-Drive`; pendiente de validación real y aprobación |
+| 3 | Autenticación Google y sincronización Drive | En progreso en `app/Fase-3-Sincronizacion-Drive`; conexión real verificada, pendiente de smoke test D-043, dos dispositivos y aprobación |
 | 4 | Funcionalidades completas Android | Planificada |
 | 5 | Publicación y AdMob | Planificada |
 | 6 | Aplicación web | Planificada |
@@ -126,7 +126,7 @@ En implementación en la Fase 3 (rama `app/Fase-3-Sincronizacion-Drive`):
 - WorkManager: sincronización periódica y tras autorización.
 - Detalle de conflictos y errores en la interfaz; el detalle HTTP es seleccionable y copiable.
 
-Todavía no se ha validado con una cuenta Google real ni entre dos dispositivos reales. La compatibilidad Android/web de `appDataFolder` sigue siendo un supuesto pendiente de prueba.
+La conexión con una cuenta Google real está verificada en Android. Todavía no se ha validado el ciclo completo de sincronización ni el uso entre dos dispositivos reales. La compatibilidad Android/web de `appDataFolder` sigue siendo un supuesto pendiente de prueba.
 
 ---
 
