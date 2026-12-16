@@ -49,6 +49,40 @@ Aunque se asume la compatibilidad, antes de cerrar la Fase 3 queda pendiente una
 
 Si en la práctica falla, se tratará como incidencia bloqueante de implementación y se propondrá una alternativa antes de continuar. La alternativa elegida requerirá aprobación del usuario.
 
+#### 3.2.1. Procedimiento guiado de ejecución
+
+Este procedimiento permite ejecutar la validación temprana con dos instalaciones Android reales. El agente no puede ejecutarlo por completo desde el entorno de trabajo porque no dispone de dispositivo `adb` conectado ni de la cuenta Google del usuario; lo ejecuta el usuario y reporta los resultados.
+
+**Preparación**
+
+- Dos instalaciones de la app: dispositivos distintos o dos perfiles de usuario.
+- Misma cuenta Google en ambas instalaciones.
+- Misma versión del APK de depuración en ambas.
+- Conexión a Internet disponible.
+- Un nombre de prueba fácil de identificar, por ejemplo `SMOKE-TEST-A`.
+
+**Pasos**
+
+1. Instalación A: instalar APK, abrir la app, autorizar con Google y pulsar **Sync Drive**. Comprobar mensaje de éxito, sin error HTTP.
+2. Instalación A: crear una publicación `SMOKE-TEST-A` y pulsar **Sync Drive** en A. Comprobar éxito.
+3. Instalación B: instalar APK, autorizar con la misma cuenta y pulsar **Sync Drive**. Comprobar que aparece `SMOKE-TEST-A`.
+4. Instalación B: editar el título a `SMOKE-TEST-B`, pulsar **Sync Drive** en B y luego en A. Comprobar que A ve `SMOKE-TEST-B`.
+5. Instalación A: borrar la publicación de prueba, pulsar **Sync Drive** en A y luego en B. Comprobar que B no la resurrecta y queda como borrado/tombstone.
+6. Conflicto (recomendado, Ampliación de §3.3): editar distinto el mismo registro en A y B sin conexión, sincronizar ambos en orden y comprobar que ambas copias sobreviven y que se ve el contador y el detalle de conflicto.
+
+**Reporte de resultados**
+
+Si algún paso falla, detener la prueba y pulsar **Copiar detalle** en el banner de error. No pegar contenido de la biblioteca ni tokens; solo el detalle seguro del error.
+
+```text
+1 A conecta: OK
+2 A crea: OK
+3 B ve creación: OK
+4 B edita / A ve cambio: OK
+5 A borra / B no resurrecta: OK
+6 Conflicto: OK / NO PROBADO
+```
+
 ### 3.3. Checklist de validación entre dos instalaciones Android
 
 Con la misma cuenta Google y dos instalaciones autorizadas:

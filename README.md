@@ -125,6 +125,7 @@ En implementación en la Fase 3 (rama `app/Fase-3-Sincronizacion-Drive`):
 - Reintentos con retroceso exponencial acotado para 408/429/5xx.
 - WorkManager: sincronización periódica y tras autorización.
 - Detalle de conflictos y errores en la interfaz; el detalle HTTP es seleccionable y copiable.
+- Procedimiento guiado D-043 para smoke test real con dos instalaciones Android en `docs/SYNC.md`.
 
 La conexión con una cuenta Google real está verificada en Android. Todavía no se ha validado el ciclo completo de sincronización ni el uso entre dos dispositivos reales. La compatibilidad Android/web de `appDataFolder` sigue siendo un supuesto pendiente de prueba.
 

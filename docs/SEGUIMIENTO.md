@@ -521,6 +521,7 @@ Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `Pu
 - La UI de sincronización muestra ese detalle seguro en el banner de error, permite seleccionarlo y añade un botón **Copiar detalle** para pegarlo en otro sitio.
 - Se actualizaron las pruebas unitarias de clasificación de errores y del gateway para comprobar que el cuerpo del error se conserva íntegro para copiarlo.
 - Con el detalle real de dispositivo se identificó la causa del HTTP 400: `files.list` recibía `fields=id,...`, pero ese recurso es `FileList` y exige `fields=files(...)`. Se corrigió el listado y se añadió una prueba de regresión.
+- Se añadió en `docs/SYNC.md` §3.2.1 el procedimiento guiado D-043 (preparación, pasos con dos instalaciones y formato de reporte), y se referenció desde `README.md` y `docs/TESTING.md`.
 - Se actualizaron `README.md`, `docs/SYNC.md` y `docs/TESTING.md` con el estado real.
 
 ### Archivos modificados
