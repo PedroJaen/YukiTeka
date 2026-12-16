@@ -1069,6 +1069,7 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 - Se añadió una prueba que comprueba que el trabajo de red del gateway se ejecuta en el dispatcher configurado y no en el hilo de la prueba.
 - Se añadió detalle seguro de diagnóstico en la UI (`DriveHttpException` muestra código HTTP; otros errores muestran tipo) y se clasifican `LibraryJsonException`/`SerializationException` como datos inválidos.
 - El detalle mostró `SecurityException` en dispositivo real: faltaba el permiso `android.permission.INTERNET` en `AndroidManifest.xml`. Se añadió el permiso.
+- Después apareció `DriveHttpException HTTP 400`: el gateway pedía `etag` dentro de `fields` en Drive v3, lo que puede provocar 400. Se eliminó `etag` de `fields` y se lee el ETag desde la cabecera HTTP; la prueba del gateway se actualizó para cubrirlo.
 - Se actualizó el texto de estado y la documentación de sincronización, arquitectura, pruebas, build y ADR-0011.
 
 ### Archivos creados o modificados

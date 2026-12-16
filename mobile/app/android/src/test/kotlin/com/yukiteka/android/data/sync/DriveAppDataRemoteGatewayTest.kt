@@ -51,18 +51,28 @@ class DriveAppDataRemoteGatewayTest {
     @Test
     fun writeCreatesAndReadReturnsDocument() = runBlocking {
         var stored: String? = null
+        val seenUris = mutableListOf<String>()
         server.createContext("/files") { exchange ->
             val method = exchange.requestMethod
             val uri = exchange.requestURI.toString()
+            seenUris += uri
             when {
                 method == "GET" && uri.contains("spaces=appDataFolder") -> {
-                    val body = if (stored == null) """{"files":[]}""" else """{"files":[{"id":"file-1","name":"library.json","modifiedTime":"2026-12-14T12:00:00Z","etag":"etag-1"}]}"""
+                    val body = if (stored == null) """{"files":[]}""" else """{"files":[{"id":"file-1","name":"library.json","modifiedTime":"2026-12-14T12:00:00Z"}]}"""
                     respond(exchange, 200, body)
                 }
-                method == "GET" && uri.contains("alt=media") -> respond(exchange, 200, stored ?: "")
+                method == "GET" && uri.endsWith("/files/file-1?fields=id,name,modifiedTime,md5Checksum,size") -> {
+                    exchange.responseHeaders.set("ETag", "\"etag-1\"")
+                    respond(exchange, 200, """{"id":"file-1","name":"library.json","modifiedTime":"2026-12-14T12:00:00Z"}""")
+                }
+                method == "GET" && uri.contains("alt=media") -> {
+                    exchange.responseHeaders.set("ETag", "\"etag-1\"")
+                    respond(exchange, 200, stored ?: "")
+                }
                 method == "POST" && uri.contains("uploadType=multipart") -> {
                     stored = extractPayload(exchange.requestBody.readBytes().toString(Charsets.UTF_8))
-                    respond(exchange, 200, """{"id":"file-1","name":"library.json","modifiedTime":"2026-12-14T12:00:00Z","etag":"etag-1"}""")
+                    exchange.responseHeaders.set("ETag", "\"etag-1\"")
+                    respond(exchange, 200, """{"id":"file-1","name":"library.json","modifiedTime":"2026-12-14T12:00:00Z"}""")
                 }
                 else -> respond(exchange, 404, """{"error":"not found"}""")
             }
@@ -75,8 +85,9 @@ class DriveAppDataRemoteGatewayTest {
         val snapshot = gateway.read()
 
         assertEquals("file-1", ref.fileId)
-        assertEquals("etag-1", ref.etag)
+        assertEquals("\"etag-1\"", ref.etag)
         assertEquals(doc, snapshot?.document)
+        assertTrue(seenUris.none { it.contains("fields=") && it.contains("etag") })
     }
 
     @Test

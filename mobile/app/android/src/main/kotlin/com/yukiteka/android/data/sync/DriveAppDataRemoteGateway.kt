@@ -32,19 +32,21 @@ class DriveAppDataRemoteGateway(
 
     override suspend fun read(): RemoteLibrarySnapshot? = withContext(ioDispatcher) {
         val token = accessTokenProvider.getAccessToken()
-        val file = findLibraryFile(token) ?: return@withContext null
+        val listed = findLibraryFile(token) ?: return@withContext null
+        val file = getFile(token, listed.id) ?: listed
         val content = downloadFileContent(token, file.id)
-        val document = LibraryJson.decode(content)
-        RemoteLibrarySnapshot(
-            ref = refFor(file, document),
-            document = document,
-        )
+        val document = LibraryJson.decode(content.body)
+        val ref = refFor(file, document).let { ref ->
+            if (ref.etag.isNullOrBlank()) ref.copy(etag = content.etag) else ref
+        }
+        RemoteLibrarySnapshot(ref = ref, document = document)
     }
 
     override suspend fun write(document: LibraryDocument, expected: RemoteDocumentRef?): RemoteDocumentRef = withContext(ioDispatcher) {
         val token = accessTokenProvider.getAccessToken()
         val payload = LibraryJson.encode(document)
-        val existing = expected?.fileId?.let { getFile(token, it) } ?: findLibraryFile(token)
+        val existing = (expected?.fileId?.let { getFile(token, it) } ?: findLibraryFile(token))
+            ?.let { file -> if (file.etag.isNullOrBlank()) getFile(token, file.id) ?: file else file }
         val file = if (existing == null) {
             createFile(token, payload)
         } else {
@@ -57,17 +59,18 @@ class DriveAppDataRemoteGateway(
         val query = "name='${fileName.replace("'", "\\'")}' and trashed=false"
         val encodedQuery = URLEncoder.encode(query, Charsets.UTF_8.name())
         val url = "$baseUrl/files?spaces=appDataFolder&fields=$FILE_FIELDS&q=$encodedQuery&pageSize=1"
-        val body = request("GET", url, token)
+        val body = request("GET", url, token).body
         return json.decodeFromString(FileListResponse.serializer(), body).files.firstOrNull()
     }
 
     private suspend fun getFile(token: String, fileId: String): DriveFile? {
         val url = "$baseUrl/files/${encodePath(fileId)}?fields=$FILE_FIELDS"
-        val body = requestWithNotFound("GET", url, token, allowNotFound = true) ?: return null
-        return json.decodeFromString(DriveFile.serializer(), body)
+        val response = requestWithNotFound("GET", url, token, allowNotFound = true) ?: return null
+        val file = json.decodeFromString(DriveFile.serializer(), response.body)
+        return if (file.etag.isNullOrBlank()) file.copy(etag = response.etag) else file
     }
 
-    private suspend fun downloadFileContent(token: String, fileId: String): String {
+    private suspend fun downloadFileContent(token: String, fileId: String): HttpResult {
         val url = "$baseUrl/files/${encodePath(fileId)}?alt=media"
         return request("GET", url, token)
     }
@@ -83,7 +86,8 @@ class DriveAppDataRemoteGateway(
             contentType = "multipart/related; boundary=$boundary",
             body = multipart(boundary, metadata, content),
         )
-        return json.decodeFromString(DriveFile.serializer(), response)
+        val file = json.decodeFromString(DriveFile.serializer(), response.body)
+        return if (file.etag.isNullOrBlank()) file.copy(etag = response.etag) else file
     }
 
     private suspend fun updateFile(
@@ -103,7 +107,8 @@ class DriveAppDataRemoteGateway(
             body = multipart(boundary, metadata, content),
             ifMatchEtag = ifMatchEtag,
         )
-        return json.decodeFromString(DriveFile.serializer(), response)
+        val file = json.decodeFromString(DriveFile.serializer(), response.body)
+        return if (file.etag.isNullOrBlank()) file.copy(etag = response.etag) else file
     }
 
     private fun multipart(boundary: String, metadata: String, content: String): String {
@@ -118,6 +123,8 @@ class DriveAppDataRemoteGateway(
         }
     }
 
+    private data class HttpResult(val body: String, val etag: String?)
+
     private suspend fun request(
         method: String,
         url: String,
@@ -125,7 +132,7 @@ class DriveAppDataRemoteGateway(
         contentType: String? = null,
         body: String? = null,
         ifMatchEtag: String? = null,
-    ): String = checkNotNull(
+    ): HttpResult = checkNotNull(
         requestWithNotFound(method, url, token, contentType, body, ifMatchEtag),
     ) { "Drive request returned no body for $method $url" }
 
@@ -137,7 +144,7 @@ class DriveAppDataRemoteGateway(
         body: String? = null,
         ifMatchEtag: String? = null,
         allowNotFound: Boolean = false,
-    ): String? {
+    ): HttpResult? {
         var attempt = 0
         var backoff = initialBackoffMs
         while (true) {
@@ -151,7 +158,7 @@ class DriveAppDataRemoteGateway(
                 }
                 val code = connection.responseCode
                 when {
-                    code in 200..299 -> return connection.readBody()
+                    code in 200..299 -> return HttpResult(connection.readBody(), connection.getHeaderField("ETag"))
                     code == HttpURLConnection.HTTP_NOT_FOUND && allowNotFound -> return null
                     shouldRetry(code, attempt) -> retryDelayMs = retryDelay(connection, backoff)
                     else -> errorHttp(connection)
@@ -245,7 +252,8 @@ class DriveAppDataRemoteGateway(
     )
 
     private companion object {
-        const val FILE_FIELDS = "id,name,modifiedTime,md5Checksum,size,etag"
+        // `etag` is intentionally omitted: Drive v3 may reject it in fields, and we read ETag from HTTP headers.
+        const val FILE_FIELDS = "id,name,modifiedTime,md5Checksum,size"
         const val MAX_BACKOFF_MS = 30_000L
         const val MAX_RETRY_AFTER_MS = 30_000L
         const val DEFAULT_FILE_NAME = "library.json"
