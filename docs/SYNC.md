@@ -102,6 +102,7 @@ No existe una cola por registro: la implementación actual sincroniza el documen
 ### 5.1. Lectura
 
 - Se descarga el documento completo.
+- El listado `files.list` usa `fields=files(...)` porque el recurso devuelto es `FileList`; las peticiones sobre un archivo usan `fields=id,...`.
 - Se verifica el checksum.
 - Se valida el esquema.
 - Si `minReaderVersion` es superior a la soportada, la sincronización falla con error de datos inválidos; el modo solo lectura visible está pendiente.

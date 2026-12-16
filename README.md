@@ -118,7 +118,7 @@ Previstas para la Fase 6:
 En implementación en la Fase 3 (rama `app/Fase-3-Sincronizacion-Drive`):
 
 - Google Identity con scope `drive.appdata`.
-- Google Drive API sobre `appDataFolder`.
+- Google Drive API sobre `appDataFolder` (listado con `fields=files(...)` y lectura de ETag desde cabeceras).
 - Formato JSON versionado con checksum.
 - Sincronización local-first con fusión conservadora y copias de conflicto.
 - Control de concurrencia con ETag/`If-Match`.

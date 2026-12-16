@@ -58,7 +58,7 @@ class DriveAppDataRemoteGateway(
     private suspend fun findLibraryFile(token: String): DriveFile? {
         val query = "name='${fileName.replace("'", "\\'")}' and trashed=false"
         val encodedQuery = URLEncoder.encode(query, Charsets.UTF_8.name())
-        val url = "$baseUrl/files?spaces=appDataFolder&fields=$FILE_FIELDS&q=$encodedQuery&pageSize=1"
+        val url = "$baseUrl/files?spaces=appDataFolder&fields=$FILE_LIST_FIELDS&q=$encodedQuery&pageSize=1"
         val body = request("GET", url, token).body
         return json.decodeFromString(FileListResponse.serializer(), body).files.firstOrNull()
     }
@@ -259,6 +259,8 @@ class DriveAppDataRemoteGateway(
     private companion object {
         // `etag` is intentionally omitted: Drive v3 may reject it in fields, and we read ETag from HTTP headers.
         const val FILE_FIELDS = "id,name,modifiedTime,md5Checksum,size"
+        // files.list returns a FileList resource, so file fields must be nested under `files(...)`.
+        const val FILE_LIST_FIELDS = "files($FILE_FIELDS)"
         const val MAX_BACKOFF_MS = 30_000L
         const val MAX_RETRY_AFTER_MS = 30_000L
         const val MAX_ERROR_BODY_CHARS = 4_000

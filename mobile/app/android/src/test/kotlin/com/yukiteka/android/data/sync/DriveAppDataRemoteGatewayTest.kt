@@ -50,6 +50,20 @@ class DriveAppDataRemoteGatewayTest {
     }
 
     @Test
+    fun listRequestUsesFileListFields() = runBlocking {
+        var seenUri = ""
+        server.createContext("/files") { exchange ->
+            seenUri = exchange.requestURI.toString()
+            respond(exchange, 200, """{"files":[]}""")
+        }
+
+        assertNull(gateway().read())
+
+        assertTrue(seenUri.contains("fields=files(id,name,modifiedTime,md5Checksum,size)"))
+        assertFalse(seenUri.contains("fields=id,"))
+    }
+
+    @Test
     fun writeCreatesAndReadReturnsDocument() = runBlocking {
         var stored: String? = null
         val seenUris = mutableListOf<String>()
