@@ -298,7 +298,7 @@ Las pruebas automáticas ejecutadas contra remotos falsos y HTTP simulado cubren
 | Compilación Kotlin Android | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` (desde `mobile/`) | **BUILD SUCCESSFUL** |
 | Pruebas compartidas completas | `.\gradlew.bat :app:shared:test --console=plain --no-daemon` | **BUILD SUCCESSFUL**: 104 pruebas, 0 fallos |
 | Subconjunto sync/UI Android | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*" --tests "com.yukiteka.android.ui.library.*" --console=plain --no-daemon` | **BUILD SUCCESSFUL**: 23 pruebas, 0 fallos |
-| Suite unitaria Android completa | `.\gradlew.bat :app:android:testDebugUnitTest --console=plain --no-daemon` | **BUILD SUCCESSFUL**: 44 pruebas, 0 fallos |
+| Suite unitaria Android completa | `.\gradlew.bat :app:android:testDebugUnitTest --console=plain --no-daemon` | **BUILD SUCCESSFUL**: 45 pruebas, 0 fallos |
 | APK de depuración | `.\gradlew.bat :app:android:assembleDebug --console=plain --no-daemon` | **BUILD SUCCESSFUL** |
 | Lint de depuración | `.\gradlew.bat :app:android:lintDebug --console=plain --no-daemon` | **BUILD SUCCESSFUL**: 0 errores, 2 avisos (`OldTargetApi`, `GradleDependency`) |
 | Revisión de diff | `git diff --check` | Sin errores; solo avisos CRLF→LF en cinco archivos compartidos de sync |
@@ -306,15 +306,16 @@ Las pruebas automáticas ejecutadas contra remotos falsos y HTTP simulado cubren
 Distribución real de pruebas en la última ejecución:
 
 - `:app:shared`: 104 pruebas; `LibraryMergeEngineTest` 12, `SyncOrchestratorTest` 5 y el resto de dominio/JSON/validación 87.
-- `:app:android`: 44 pruebas; `AndroidSyncCoordinatorTest` 4, `DriveAppDataRemoteGatewayTest` 6, `DriveWorkerPolicyTest` 4, `FileSyncStateStoreTest` 4, `JsonFileSyncRemoteGatewayTest` 2, `PersistedAccessTokenProviderTest` 1, `LibraryViewModelSyncStatusTest` 2 y el resto 21.
+- `:app:android`: 45 pruebas; `AndroidSyncCoordinatorTest` 4, `DriveAppDataRemoteGatewayTest` 7, `DriveWorkerPolicyTest` 4, `FileSyncStateStoreTest` 4, `JsonFileSyncRemoteGatewayTest` 2, `PersistedAccessTokenProviderTest` 1, `LibraryViewModelSyncStatusTest` 2 y el resto 21.
 
 Casos cubiertos por las pruebas nuevas:
 
 - Motor de fusión: sin remoto, descarga remota, idempotencia, subida local, fusión disjunta, conflicto por mismo campo, borrado propagado, borrado vs edición y ausencia de base común.
 - Orquestador: subida/descarga/fusión, checksum inválido rechazado y `conflictDetails` propagado.
 - Coordinador: dos instalaciones con un remoto falso compartido; creación en A, edición en B, borrado en A y conflicto offline conservando `keptTitle`/`conflictCopyTitle`.
-- Gateway Drive con `HttpServer` local: creación y lectura, reintento de 503, reintento de 429 con `Retry-After`, 409 sin reintento y limpieza de token en 401. El mapeo de 412 está implementado en código, sin prueba dedicada.
+- Gateway Drive con `HttpServer` local: creación y lectura, reintento de 503, reintento de 429 con `Retry-After`, 409 sin reintento, limpieza de token en 401 y ejecución de las peticiones en el dispatcher configurado. El mapeo de 412 está implementado en código, sin prueba dedicada.
 - Persistencia del token cifrado, política de reintentos del worker y clasificación de fallos de la interfaz.
+- La sincronización manual se lanza en `Dispatchers.IO`; la prueba del gateway comprueba que su trabajo de red no se ejecuta en el hilo de la prueba.
 
 Pendiente:
 

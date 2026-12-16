@@ -7,6 +7,8 @@ import com.yukiteka.shared.model.PublicationKind
 import com.yukiteka.shared.model.PublicationType
 import com.yukiteka.shared.model.ReadingStatus
 import com.yukiteka.shared.sync.RemoteDocumentRef
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -158,12 +160,27 @@ class DriveAppDataRemoteGatewayTest {
         assertTrue(tokenProvider.cleared)
     }
 
-    private fun gateway(tokenProvider: AccessTokenProvider = FakeTokenProvider()): DriveAppDataRemoteGateway {
+    @Test
+    fun networkWorkRunsOnConfiguredDispatcher() = runBlocking {
+        val tokenProvider = FakeTokenProvider()
+        server.createContext("/files") { exchange -> respond(exchange, 200, """{"files":[]}""") }
+
+        gateway(tokenProvider, ioDispatcher = Dispatchers.Default).read()
+
+        assertEquals(1, tokenProvider.accessedThreads.size)
+        assertTrue(tokenProvider.accessedThreads.single().startsWith("DefaultDispatcher"))
+    }
+
+    private fun gateway(
+        tokenProvider: AccessTokenProvider = FakeTokenProvider(),
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    ): DriveAppDataRemoteGateway {
         return DriveAppDataRemoteGateway(
             accessTokenProvider = tokenProvider,
             baseUrl = baseUrl,
             uploadBaseUrl = baseUrl,
             initialBackoffMs = 0,
+            ioDispatcher = ioDispatcher,
         )
     }
 
@@ -188,8 +205,12 @@ class DriveAppDataRemoteGatewayTest {
     private class FakeTokenProvider : AccessTokenProvider {
         var cleared = false
             private set
+        val accessedThreads = mutableListOf<String>()
 
-        override suspend fun getAccessToken(): String = "test-token"
+        override suspend fun getAccessToken(): String {
+            accessedThreads += Thread.currentThread().name
+            return "test-token"
+        }
 
         override fun clearAccessToken() {
             cleared = true

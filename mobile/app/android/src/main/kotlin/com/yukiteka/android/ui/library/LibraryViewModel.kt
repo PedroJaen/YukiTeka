@@ -17,6 +17,7 @@ import com.yukiteka.shared.sync.PublicationConflict
 import com.yukiteka.shared.sync.SyncException
 import com.yukiteka.shared.sync.SyncRunResult
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -164,7 +165,7 @@ class LibraryViewModel(
     fun syncNow() {
         val coordinator = syncCoordinator ?: return
         if (syncState.value.isSyncing) return
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             syncState.update { it.copy(isSyncing = true, status = null) }
             val status = syncStatusFrom(runCatching { coordinator.sync() })
             syncState.update { it.copy(isSyncing = false, status = status) }
@@ -178,7 +179,7 @@ class LibraryViewModel(
     fun syncDriveNow(onAuthError: () -> Unit = {}) {
         val coordinator = driveSyncCoordinator ?: return
         if (syncState.value.isDriveSyncing) return
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             syncState.update { it.copy(isDriveSyncing = true, driveStatus = null) }
             val result = runCatching { coordinator.sync() }
             val status = syncStatusFrom(result)

@@ -11,7 +11,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -24,20 +27,21 @@ class DriveAppDataRemoteGateway(
     private val json: Json = Json { ignoreUnknownKeys = true },
     private val maxRetries: Int = 3,
     private val initialBackoffMs: Long = 500,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SyncRemoteGateway {
 
-    override suspend fun read(): RemoteLibrarySnapshot? {
+    override suspend fun read(): RemoteLibrarySnapshot? = withContext(ioDispatcher) {
         val token = accessTokenProvider.getAccessToken()
-        val file = findLibraryFile(token) ?: return null
+        val file = findLibraryFile(token) ?: return@withContext null
         val content = downloadFileContent(token, file.id)
         val document = LibraryJson.decode(content)
-        return RemoteLibrarySnapshot(
+        RemoteLibrarySnapshot(
             ref = refFor(file, document),
             document = document,
         )
     }
 
-    override suspend fun write(document: LibraryDocument, expected: RemoteDocumentRef?): RemoteDocumentRef {
+    override suspend fun write(document: LibraryDocument, expected: RemoteDocumentRef?): RemoteDocumentRef = withContext(ioDispatcher) {
         val token = accessTokenProvider.getAccessToken()
         val payload = LibraryJson.encode(document)
         val existing = expected?.fileId?.let { getFile(token, it) } ?: findLibraryFile(token)
@@ -46,7 +50,7 @@ class DriveAppDataRemoteGateway(
         } else {
             updateFile(token, existing.id, payload, expected?.etag ?: existing.etag)
         }
-        return refFor(file, document)
+        refFor(file, document)
     }
 
     private suspend fun findLibraryFile(token: String): DriveFile? {

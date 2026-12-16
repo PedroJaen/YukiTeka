@@ -189,6 +189,7 @@ Características verificadas localmente:
 - Sincronización local-first del documento completo; no hay cola por registro.
 - Control de concurrencia con ETag/`If-Match`; 409/412 son conflictos y 401/403 limpian el token.
 - Reintentos de 408/429/5xx y errores de red con backoff exponencial acotado a 3 intentos y `Retry-After` numérico.
+- La sincronización manual y las peticiones HTTP del gateway se ejecutan en `Dispatchers.IO`, fuera del hilo principal.
 - WorkManager 2.10.0 con periodicidad de 12 h y flexibilidad de 15 min, más una ejecución única tras autorizar.
 - Token de acceso cifrado en `EncryptedSharedPreferences`; `AuthorizationClient` no entrega refresh token.
 - Copias `pre-sync-<epochMillis>.json` en almacenamiento privado antes de aplicar una fusión.

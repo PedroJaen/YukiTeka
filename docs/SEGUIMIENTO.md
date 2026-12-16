@@ -1051,6 +1051,57 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 
 ---
 
+## 2026-12-15 — Fase 3: corrección del fallo de sincronización tras autorizar Google
+
+**Estado:** Corrección local en `app/Fase-3-Sincronizacion-Drive`. Sin push ni merge.
+
+### Problema detectado
+
+- Tras una autorización Google correcta, la interfaz mostraba "La sincronización ha fallado".
+- `LibraryViewModel.syncDriveNow` se lanzaba con `viewModelScope.launch`, que usa `Dispatchers.Main`.
+- `DriveAppDataRemoteGateway` ejecutaba `HttpURLConnection` en ese mismo hilo; en Android eso produce `NetworkOnMainThreadException`.
+- Esa excepción no entraba en ninguna categoría de `classifySyncFailure` y se mostraba como `UNKNOWN`.
+
+### Trabajo realizado
+
+- `LibraryViewModel.syncNow` y `syncDriveNow` se lanzan ahora en `Dispatchers.IO`.
+- `DriveAppDataRemoteGateway` acepta un `ioDispatcher` inyectable, usa `Dispatchers.IO` por defecto y ejecuta `read`/`write` dentro de `withContext(ioDispatcher)`.
+- Se añadió una prueba que comprueba que el trabajo de red del gateway se ejecuta en el dispatcher configurado y no en el hilo de la prueba.
+- Se actualizó el texto de estado y la documentación de sincronización, arquitectura, pruebas, build y ADR-0011.
+
+### Archivos creados o modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/library/LibraryViewModel.kt` | Sync manual en `Dispatchers.IO` |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/DriveAppDataRemoteGateway.kt` | `ioDispatcher` inyectable y `withContext` en `read`/`write` |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/data/sync/DriveAppDataRemoteGatewayTest.kt` | Prueba del dispatcher de red |
+| `README.md`, `docs/SYNC.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `docs/BUILD.md`, `docs/adr/ADR-0011-workmanager-y-token.md`, `docs/SEGUIMIENTO.md` | Estado real y documentación del fallo corregido |
+
+### Comprobaciones ejecutadas
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Compilación Kotlin Android | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` (desde `mobile/`) | **BUILD SUCCESSFUL** |
+| Pruebas compartidas | `.\gradlew.bat :app:shared:test --console=plain --no-daemon` | **BUILD SUCCESSFUL**, 104 pruebas, 0 fallos |
+| Suite unitaria Android | `.\gradlew.bat :app:android:testDebugUnitTest --console=plain --no-daemon` | **BUILD SUCCESSFUL**, 45 pruebas, 0 fallos |
+| APK de depuración | `.\gradlew.bat :app:android:assembleDebug --console=plain --no-daemon` | **BUILD SUCCESSFUL** |
+| Lint de depuración | `.\gradlew.bat :app:android:lintDebug --console=plain --no-daemon` | **BUILD SUCCESSFUL**, 0 errores, 2 avisos (`OldTargetApi`, `GradleDependency`) |
+
+### Limitaciones conocidas
+
+- No se dispuso de dispositivo o `adb` en el entorno para capturar el logcat original; la causa se identificó por la ruta de código y la corrección se verificó con pruebas JVM.
+- Hay que reinstalar el APK de depuración y repetir la autorización en el dispositivo del usuario para confirmar el fix.
+- Siguen pendientes el smoke test real D-043, la validación entre dos dispositivos y las pruebas instrumentadas.
+
+### Pendiente
+
+- Confirmar en dispositivo que "Sync Drive" termina con mensaje de éxito o con una categoría concreta de error.
+- Si aparece otro mensaje, aportar el logcat sanitizado (sin tokens) para identificar la nueva causa.
+- No se ha autorizado push ni merge a `main`.
+
+---
+
 ## Plantilla para próximas entradas
 
 ```markdown

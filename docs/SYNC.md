@@ -192,6 +192,7 @@ Todavía no hay indicador persistente de "cambios pendientes" ni modo solo lectu
 - Sincronización única tras una autorización correcta, con política `REPLACE`.
 - Restricciones: red conectada y batería no baja.
 - La sincronización manual sigue disponible en la pantalla de biblioteca.
+- La sincronización manual se lanza en `Dispatchers.IO`; `DriveAppDataRemoteGateway` ejecuta sus peticiones HTTP con `withContext(Dispatchers.IO)` para no bloquear ni lanzar `NetworkOnMainThreadException` en el hilo principal.
 - No se promete sincronización instantánea ni se usa un servicio permanente en primer plano.
 - La web, cuando se implemente, sincronizará al abrir, al recuperar el foco y tras cambios relevantes.
 

@@ -23,6 +23,7 @@ La Fase 3 necesita sincronizar `library.json` en `appDataFolder` sin depender de
   - Respetar `Retry-After` numérico con límite de 30 s; propagar cancelaciones sin reintento.
   - Limpiar el token en 401/403.
 - En `DriveSyncWorker`, clasificar el resultado como `success`, `failure` o `retry`. Los errores de autorización y los conflictos agotados terminan en `failure`; el resto de errores se reprograman.
+- Ejecutar la sincronización manual en `Dispatchers.IO` y envolver `read`/`write` del gateway en `withContext(Dispatchers.IO)`, porque `HttpURLConnection` es bloqueante y en el hilo principal Android lanza `NetworkOnMainThreadException`.
 - Propagar `PublicationConflict` hasta `SyncRunResult`, `LibraryViewModel` y `LibraryScreen` para mostrar título conservado, título de la copia y motivo del conflicto, además de mensajes específicos por categoría de fallo.
 
 ## Consecuencias
@@ -43,7 +44,7 @@ La Fase 3 necesita sincronizar `library.json` en `appDataFolder` sin depender de
 
 ## Validación
 
-- Cubierto con `DriveAppDataRemoteGatewayTest` mediante `HttpServer` local: creación/lectura, 503, 429 con `Retry-After`, 409 y limpieza de token en 401.
+- Cubierto con `DriveAppDataRemoteGatewayTest` mediante `HttpServer` local: creación/lectura, 503, 429 con `Retry-After`, 409, limpieza de token en 401 y ejecución de la petición en el dispatcher configurado.
 - Cubierto con `DriveWorkerPolicyTest`, `PersistedAccessTokenProviderTest` y `LibraryViewModelSyncStatusTest`.
 - Cubierto con `AndroidSyncCoordinatorTest` para dos instalaciones simuladas con remoto falso compartido.
 - Pendiente: smoke test real con cuenta Google, validación entre dos dispositivos y comprobación de caducidad de token en dispositivo.

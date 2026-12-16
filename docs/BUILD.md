@@ -266,7 +266,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 | 2026-12-15 | 3 | `.\gradlew.bat :app:android:compileDebugKotlin --console=plain --no-daemon` | **BUILD SUCCESSFUL** |
 | 2026-12-15 | 3 | `.\gradlew.bat :app:shared:test --console=plain --no-daemon` | 104 pruebas, 0 fallos |
 | 2026-12-15 | 3 | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.data.sync.*" --tests "com.yukiteka.android.ui.library.*" --console=plain --no-daemon` | 23 pruebas, 0 fallos |
-| 2026-12-15 | 3 | `.\gradlew.bat :app:android:testDebugUnitTest --console=plain --no-daemon` | 44 pruebas, 0 fallos |
+| 2026-12-15 | 3 | `.\gradlew.bat :app:android:testDebugUnitTest --console=plain --no-daemon` | 45 pruebas, 0 fallos (tras la corrección del dispatcher de sync) |
 | 2026-12-15 | 3 | `.\gradlew.bat :app:android:assembleDebug --console=plain --no-daemon` | APK generado |
 | 2026-12-15 | 3 | `.\gradlew.bat :app:android:lintDebug --console=plain --no-daemon` | 0 errores, 2 avisos (`OldTargetApi`, `GradleDependency`) |
 | 2026-12-15 | 3 | `.\gradlew.bat :app:android:connectedDebugAndroidTest` | No ejecutado en este slice |
