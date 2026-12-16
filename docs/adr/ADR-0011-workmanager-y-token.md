@@ -47,4 +47,4 @@ La Fase 3 necesita sincronizar `library.json` en `appDataFolder` sin depender de
 - Cubierto con `DriveAppDataRemoteGatewayTest` mediante `HttpServer` local: creación/lectura, 503, 429 con `Retry-After`, 409, limpieza de token en 401 y ejecución de la petición en el dispatcher configurado.
 - Cubierto con `DriveWorkerPolicyTest`, `PersistedAccessTokenProviderTest` y `LibraryViewModelSyncStatusTest`.
 - Cubierto con `AndroidSyncCoordinatorTest` para dos instalaciones simuladas con remoto falso compartido.
-- Pendiente: smoke test real con cuenta Google, validación entre dos dispositivos y comprobación de caducidad de token en dispositivo.
+- Fase 3 aprobada con conexión real verificada. Pendiente documentado: smoke test D-043 completo, validación entre dos dispositivos y comprobación de caducidad de token en dispositivo.

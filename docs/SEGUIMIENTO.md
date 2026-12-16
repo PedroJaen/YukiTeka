@@ -557,6 +557,41 @@ Todos los comandos se ejecutaron desde `mobile/`.
 
 ---
 
+## 2026-12-16 — Aprobación e integración de Fase 3
+
+**Estado:** Fase 3 aprobada por el usuario el 2026-12-16. El usuario autorizó el merge a `main` y la subida a GitHub; la integración se realiza en esta operación. No se han eludido las autorizaciones individuales previas.
+
+### Trabajo realizado
+
+- Se reflejó la aprobación de la Fase 3 en `README.md`, `docs/ROADMAP.md`, `docs/SYNC.md`, `docs/TESTING.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY_PRIVACY.md`, `docs/adr/ADR-0011-workmanager-y-token.md` y `docs/SEGUIMIENTO.md`.
+- Se mantuvo el estado real de las limitaciones: smoke test D-043 completo, validación entre dos instalaciones Android y compatibilidad Android/web siguen pendientes y documentadas.
+- Se actualizó el recuento de pruebas Android a 47 y la evidencia de conexión real verificada en dispositivo.
+
+### Archivos modificados
+
+| Archivo | Cambio |
+|---|---|
+| `README.md` | Estado general y tabla de fases con Fase 3 aprobada |
+| `docs/ROADMAP.md` | Estado, tareas y resultado de Fase 3 actualizados |
+| `docs/SYNC.md`, `docs/TESTING.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY_PRIVACY.md` | Estado real posterior a la aprobación |
+| `docs/adr/ADR-0011-workmanager-y-token.md` | Aprobación de fase y pendientes |
+| `docs/SEGUIMIENTO.md` | Este registro |
+
+### Comprobaciones previas
+
+- Última ejecución registrada: 104 pruebas `:app:shared` y 47 pruebas Android, 0 fallos.
+- `lintDebug`: 0 errores, 2 avisos conocidos.
+- `assembleDebug`: correcto; conexión Drive real confirmada por el usuario.
+- `git diff --check`: sin errores; escaneo de secretos en el diff previo al push de rama: 0 hallazgos.
+
+### Pendiente
+
+- Ejecutar el smoke test D-043 completo siguiendo `docs/SYNC.md` §3.2.1.
+- Validar sincronización entre dos instalaciones Android reales (§3.3 de `docs/SYNC.md`).
+- Validar compatibilidad Android/web cuando exista el cliente web (Fase 6).
+
+---
+
 ## 2026-12-14 — Ampliación 2b: alta masiva y ordenación de volúmenes
 
 **Estado:** Mejoras de UX implementadas y verificadas en la rama `app/Modelo-Colecciones`. Pendiente de revisión y aprobación antes de iniciar la Fase 3. No hay push ni merge.

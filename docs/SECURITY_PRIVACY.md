@@ -118,7 +118,7 @@ Si la prueba de concepto de `appDataFolder` obliga a cambiar de scope, se consul
 - No se indexa ni se muestra en la interfaz normal de Drive.
 - El usuario puede revocar el acceso desde su cuenta de Google.
 - La eliminación de datos de la aplicación en Drive debe ser posible desde YukiTeka y desde la configuración de la cuenta.
-- La validación real con cuenta Google sigue pendiente en la Fase 3 (D-043); la configuración OAuth se mantiene fuera del repositorio.
+- La conexión y autorización reales con cuenta Google están verificadas en Android; el smoke test D-043 completo sigue pendiente y documentado. La configuración OAuth se mantiene fuera del repositorio.
 
 ## 8. Transporte y almacenamiento
 

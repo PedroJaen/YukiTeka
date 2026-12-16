@@ -224,7 +224,7 @@ El detalle de decisiones está en `docs/adr/ADR-0009-colecciones-y-volumenes.md`
 
 ## 7. Fase 3 — Autenticación Google y sincronización Drive
 
-**Estado:** En progreso (rama `app/Fase-3-Sincronizacion-Drive`). Implementado: motor de fusión/orquestador en `:app:shared`, store local de metadatos/snapshot y backups, coordinador Android con `Mutex`, gateway Drive `appDataFolder` con ETag/`If-Match`, reintentos/backoff y manejo de 401/403/409/412/429/5xx, flujo de autorización Google Identity, token cifrado, WorkManager y UI con detalle de conflictos. Pendiente: smoke test real D-043 con cuenta Google/Drive, validación real entre dos instalaciones Android, compatibilidad Android/web y aprobación de la fase.
+**Estado:** Aprobada por el usuario el 2026-12-16, con integración en `main`. Implementado: motor de fusión/orquestador en `:app:shared`, store local de metadatos/snapshot y backups, coordinador Android con `Mutex`, gateway Drive `appDataFolder` con ETag/`If-Match`, reintentos/backoff y manejo de 401/403/409/412/429/5xx, flujo de autorización Google Identity, token cifrado, WorkManager y UI con detalle de conflictos y error copiable. La conexión con cuenta Google real está verificada en Android. Quedan como pendientes documentados, no bloqueantes para la aprobación: smoke test D-043 completo, validación real entre dos instalaciones Android y compatibilidad Android/web.
 
 **Objetivo:** sincronizar la biblioteca entre dispositivos Android mediante `appDataFolder`.
 
@@ -232,17 +232,17 @@ El detalle de decisiones está en `docs/adr/ADR-0009-colecciones-y-volumenes.md`
 
 | ID | Tarea | Estado | Evidencia |
 |---|---|---|---|
-| F3-01 | Validación temprana de `appDataFolder` con cuenta real | Pendiente | D-043 y checklist de `docs/SYNC.md` |
-| F3-02 | Autenticación Google Android y scope `drive.appdata` | Implementada | `GoogleDriveAuth`, `YukiTekaNavHost` |
-| F3-03 | Lectura/escritura de `library.json` en Drive | Implementada con mock HTTP | `DriveAppDataRemoteGateway` y pruebas dedicadas |
+| F3-01 | Validación temprana de `appDataFolder` con cuenta real | Parcial: conexión verificada | `docs/SYNC.md` §3.2.1; falta smoke test D-043 completo |
+| F3-02 | Autenticación Google Android y scope `drive.appdata` | Implementada y verificada en dispositivo | `GoogleDriveAuth`, `YukiTekaNavHost` |
+| F3-03 | Lectura/escritura de `library.json` en Drive | Implementada; conexión real verificada | `DriveAppDataRemoteGateway` y pruebas dedicadas |
 | F3-04 | Motor de sincronización y orquestador | Implementada | `LibraryMergeEngine`, `SyncOrchestrator` |
 | F3-05 | Metadatos, snapshot y copia previa local | Implementada | `FileSyncStateStore`; sin cola por registro |
 | F3-06 | Control de concurrencia, errores y reintentos | Implementada con mock HTTP | ETag/`If-Match`, backoff acotado, política de WorkManager |
 | F3-07 | Sincronización en segundo plano | Implementada | WorkManager periódico y one-time |
 | F3-08 | Estados y detalle de conflictos en UI | Implementada | `LibraryViewModel`, `LibraryScreen` |
-| F3-09 | Pruebas con remoto falso y dos coordinadores | Implementadas | 104 pruebas `:app:shared`, 44 unitarias Android |
+| F3-09 | Pruebas con remoto falso y dos coordinadores | Implementadas | 104 pruebas `:app:shared`, 47 unitarias Android |
 | F3-10 | Validación Android/web del mismo `appDataFolder` | Pendiente | No existe cliente web todavía |
-| F3-11 | Revisión, cierre y aprobación de fase | Pendiente | Requiere validación real del usuario |
+| F3-11 | Revisión, cierre y aprobación de fase | Aprobada 2026-12-16 | Usuario; merge a `main` y push autorizados |
 
 ### Criterios de aceptación
 
@@ -254,17 +254,18 @@ El detalle de decisiones está en `docs/adr/ADR-0009-colecciones-y-volumenes.md`
 - La compatibilidad de `appDataFolder` entre Android y web se valida tempranamente (supuesto aprobado; si falla, se decide alternativa antes de continuar).
 - No hay tokens en logs ni en el repositorio.
 
-### Resultado parcial de la ejecución (2026-12-15)
+### Resultado de la ejecución (2026-12-16)
 
 | Criterio | Evidencia | Estado |
 |---|---|---|
-| Sincronización entre dos instalaciones Android | `AndroidSyncCoordinatorTest` usa dos coordinadores con stores separados y remoto falso compartido | Parcial: simulación automatizada; falta prueba real en dos dispositivos |
-| Conflictos conservan ambas versiones | `LibraryMergeEngineTest`, `SyncOrchestratorTest` y prueba de dos instalaciones | Cumplido en pruebas; falta validación real |
-| Borrados se propagan como tombstones | `LibraryMergeEngineTest` y prueba de dos instalaciones | Cumplido en pruebas; falta validación real |
+| Sincronización entre dos instalaciones Android | `AndroidSyncCoordinatorTest` usa dos coordinadores con stores separados y remoto falso compartido | Cumplido en simulación; validación real pendiente |
+| Conflictos conservan ambas versiones | `LibraryMergeEngineTest`, `SyncOrchestratorTest` y prueba de dos instalaciones | Cumplido en pruebas; validación real pendiente |
+| Borrados se propagan como tombstones | `LibraryMergeEngineTest` y prueba de dos instalaciones | Cumplido en pruebas; validación real pendiente |
 | Modo sin conexión no pierde cambios | Arquitectura local-first y pruebas con remoto falso | Cumplido en pruebas; la expiración del token exige reautorización |
-| Reintentos seguros | `DriveAppDataRemoteGatewayTest` y `DriveWorkerPolicyTest` con HTTP simulado | Cumplido con mock; falta prueba contra Drive real |
+| Reintentos seguros | `DriveAppDataRemoteGatewayTest` y `DriveWorkerPolicyTest` con HTTP simulado | Cumplido con mock; prueba real de errores 409/429/5xx pendiente |
 | Compatibilidad `appDataFolder` Android/web | D-043 asumida; cliente web no creado | Pendiente |
-| Sin tokens en logs ni repositorio | Revisión de código, recursos y diff previo al commit | Cumplido |
+| Conexión con cuenta Google real | Usuario: autorización y “Sync Drive” sin HTTP 400 en dispositivo | Cumplido |
+| Sin tokens en logs ni repositorio | Revisión de código, recursos y diff previo al push | Cumplido |
 
 El detalle de comandos, resultados y limitaciones está en `docs/TESTING.md` y `docs/SEGUIMIENTO.md`.
 

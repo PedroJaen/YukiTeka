@@ -291,7 +291,7 @@ Las pruebas automáticas ejecutadas contra remotos falsos y HTTP simulado cubren
 
 ### Fase 3 — Sincronización (2026-12-15)
 
-**Estado:** Implementación en progreso verificada localmente; conexión con cuenta Google real verificada manualmente en Android. Pendiente del smoke test completo y de dos dispositivos.
+**Estado:** Fase aprobada el 2026-12-16 e integrada en `main`; verificación local completa y conexión con cuenta Google real confirmada en Android. Quedan documentados como pendientes el smoke test D-043 completo, la validación entre dos dispositivos y la compatibilidad web.
 
 | Comprobación | Método | Resultado |
 |---|---|---|

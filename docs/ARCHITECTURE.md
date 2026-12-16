@@ -305,7 +305,7 @@ La estrategia completa está en `docs/SYNC.md`. Resumen:
 - Reintentos y recuperación de errores.
 - Ninguna pérdida silenciosa de información.
 
-La compartición de `appDataFolder` entre clientes Android y web sigue siendo una **puerta crítica**: la implementación Android asume D-043 y la validación real con cuenta Google, y más adelante con la web, queda pendiente antes de cerrar la fase.
+La compartición de `appDataFolder` entre clientes Android y web sigue siendo una **puerta crítica**: la Fase 3 fue aprobada con la conexión Android real verificada, pero el smoke test D-043 completo y la validación con la web (Fase 6) quedan pendientes y documentados.
 
 ## 11. Autenticación y Google Drive
 
