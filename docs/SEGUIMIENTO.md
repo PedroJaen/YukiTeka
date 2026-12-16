@@ -1067,6 +1067,7 @@ No se ejecutaron pruebas Android ni instrumentadas en esta tanda porque no hubo 
 - `LibraryViewModel.syncNow` y `syncDriveNow` se lanzan ahora en `Dispatchers.IO`.
 - `DriveAppDataRemoteGateway` acepta un `ioDispatcher` inyectable, usa `Dispatchers.IO` por defecto y ejecuta `read`/`write` dentro de `withContext(ioDispatcher)`.
 - Se añadió una prueba que comprueba que el trabajo de red del gateway se ejecuta en el dispatcher configurado y no en el hilo de la prueba.
+- Se añadió detalle seguro de diagnóstico en la UI (`DriveHttpException` muestra código HTTP; otros errores muestran tipo) y se clasifican `LibraryJsonException`/`SerializationException` como datos inválidos.
 - Se actualizó el texto de estado y la documentación de sincronización, arquitectura, pruebas, build y ADR-0011.
 
 ### Archivos creados o modificados

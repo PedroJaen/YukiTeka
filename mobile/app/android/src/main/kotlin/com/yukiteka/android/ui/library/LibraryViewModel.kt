@@ -7,6 +7,7 @@ import com.yukiteka.android.data.sync.AndroidSyncCoordinator
 import com.yukiteka.android.data.sync.DriveConflictException
 import com.yukiteka.android.data.sync.DriveHttpException
 import com.yukiteka.android.data.sync.DriveNotConnectedException
+import com.yukiteka.shared.json.LibraryJsonException
 import com.yukiteka.shared.model.Publication
 import com.yukiteka.shared.model.PublicationType
 import com.yukiteka.shared.model.ReadingStatus
@@ -17,6 +18,7 @@ import com.yukiteka.shared.sync.PublicationConflict
 import com.yukiteka.shared.sync.SyncException
 import com.yukiteka.shared.sync.SyncRunResult
 import java.io.IOException
+import kotlinx.serialization.SerializationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +65,7 @@ data class SyncStatusMessage(
     val conflicts: Int = 0,
     val conflictDetails: List<PublicationConflict> = emptyList(),
     val failure: SyncFailure = SyncFailure.NONE,
+    val detail: String? = null,
 )
 
 internal fun syncStatusFrom(result: Result<SyncRunResult>): SyncStatusMessage {
@@ -75,7 +78,11 @@ internal fun syncStatusFrom(result: Result<SyncRunResult>): SyncStatusMessage {
             )
         },
         onFailure = { error ->
-            SyncStatusMessage(success = false, failure = classifySyncFailure(error))
+            SyncStatusMessage(
+                success = false,
+                failure = classifySyncFailure(error),
+                detail = syncFailureDetail(error),
+            )
         },
     )
 }
@@ -86,7 +93,17 @@ internal fun classifySyncFailure(error: Throwable): SyncFailure = when {
     error is DriveConflictException -> SyncFailure.REMOTE_CONFLICT
     error is IOException -> SyncFailure.NETWORK
     error is SyncException -> SyncFailure.INVALID_DATA
+    error is LibraryJsonException -> SyncFailure.INVALID_DATA
+    error is SerializationException -> SyncFailure.INVALID_DATA
     else -> SyncFailure.UNKNOWN
+}
+
+internal fun syncFailureDetail(error: Throwable): String {
+    val type = error::class.simpleName ?: "Error"
+    return when (error) {
+        is DriveHttpException -> "$type HTTP ${error.statusCode}"
+        else -> type
+    }
 }
 
 class LibraryViewModel(

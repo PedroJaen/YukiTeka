@@ -3,12 +3,14 @@ package com.yukiteka.android.ui.library
 import com.yukiteka.android.data.sync.DriveConflictException
 import com.yukiteka.android.data.sync.DriveHttpException
 import com.yukiteka.android.data.sync.DriveNotConnectedException
+import com.yukiteka.shared.json.LibraryJsonException
 import com.yukiteka.shared.model.LibraryDocument
 import com.yukiteka.shared.sync.ConflictReason
 import com.yukiteka.shared.sync.PublicationConflict
 import com.yukiteka.shared.sync.SyncException
 import com.yukiteka.shared.sync.SyncMetadata
 import com.yukiteka.shared.sync.SyncRunResult
+import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,5 +55,11 @@ class LibraryViewModelSyncStatusTest {
         assertEquals(SyncFailure.REMOTE_CONFLICT, syncStatusFrom(Result.failure(DriveConflictException())).failure)
         assertEquals(SyncFailure.NETWORK, syncStatusFrom(Result.failure(IOException("offline"))).failure)
         assertEquals(SyncFailure.INVALID_DATA, syncStatusFrom(Result.failure(SyncException("bad data"))).failure)
+        assertEquals(SyncFailure.INVALID_DATA, syncStatusFrom(Result.failure(LibraryJsonException("bad json"))).failure)
+        assertEquals(SyncFailure.INVALID_DATA, syncStatusFrom(Result.failure(SerializationException("bad json"))).failure)
+
+        val http = syncStatusFrom(Result.failure(DriveHttpException(400, "bad request")))
+        assertEquals(SyncFailure.UNKNOWN, http.failure)
+        assertEquals("DriveHttpException HTTP 400", http.detail)
     }
 }
