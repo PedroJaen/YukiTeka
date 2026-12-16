@@ -161,7 +161,7 @@ class DriveAppDataRemoteGateway(
                     code in 200..299 -> return HttpResult(connection.readBody(), connection.getHeaderField("ETag"))
                     code == HttpURLConnection.HTTP_NOT_FOUND && allowNotFound -> return null
                     shouldRetry(code, attempt) -> retryDelayMs = retryDelay(connection, backoff)
-                    else -> errorHttp(connection)
+                    else -> errorHttp(connection, method, url)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -210,7 +210,7 @@ class DriveAppDataRemoteGateway(
         return connection
     }
 
-    private fun errorHttp(connection: HttpURLConnection): Nothing {
+    private fun errorHttp(connection: HttpURLConnection, method: String, url: String): Nothing {
         val code = connection.responseCode
         if (code == HttpURLConnection.HTTP_UNAUTHORIZED || code == HttpURLConnection.HTTP_FORBIDDEN) {
             accessTokenProvider.clearAccessToken()
@@ -218,9 +218,15 @@ class DriveAppDataRemoteGateway(
         if (code == 409 || code == HttpURLConnection.HTTP_PRECON_FAILED) {
             throw DriveConflictException("Drive rejected the write because the document changed (HTTP $code).")
         }
-        runCatching { connection.errorStream?.bufferedReader()?.use(BufferedReader::readText) }
-        throw DriveHttpException(code, "Drive request failed with HTTP $code", retryDelay(connection, 0L).takeIf { it > 0 })
+        val body = runCatching { connection.errorStream?.bufferedReader()?.use(BufferedReader::readText) }
+            .getOrNull()
+            ?.replace(Regex("\\s+"), " ")
+            ?.take(180)
+        val detail = listOfNotNull(method, safeUrl(url), body?.takeIf { it.isNotBlank() }).joinToString(" ")
+        throw DriveHttpException(code, "Drive request failed with HTTP $code: $detail", retryDelay(connection, 0L).takeIf { it > 0 })
     }
+
+    private fun safeUrl(url: String): String = url.substringBefore("?")
 
     private fun refFor(file: DriveFile, document: LibraryDocument): RemoteDocumentRef {
         return RemoteDocumentRef(

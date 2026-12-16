@@ -101,7 +101,7 @@ internal fun classifySyncFailure(error: Throwable): SyncFailure = when {
 internal fun syncFailureDetail(error: Throwable): String {
     val type = error::class.simpleName ?: "Error"
     return when (error) {
-        is DriveHttpException -> "$type HTTP ${error.statusCode}"
+        is DriveHttpException -> "$type HTTP ${error.statusCode}: ${error.message.orEmpty()}"
         else -> type
     }
 }

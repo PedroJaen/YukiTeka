@@ -60,6 +60,6 @@ class LibraryViewModelSyncStatusTest {
 
         val http = syncStatusFrom(Result.failure(DriveHttpException(400, "bad request")))
         assertEquals(SyncFailure.UNKNOWN, http.failure)
-        assertEquals("DriveHttpException HTTP 400", http.detail)
+        assertEquals("DriveHttpException HTTP 400: bad request", http.detail)
     }
 }

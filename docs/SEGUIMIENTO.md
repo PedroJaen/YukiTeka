@@ -511,6 +511,44 @@ Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `Pu
 
 ---
 
+## 2026-12-16 — Diagnóstico adicional de error HTTP 400 en Drive sync
+
+**Estado:** Corrección de diagnóstico local en la rama `app/Fase-3-Sincronizacion-Drive`. Pendiente de validación en dispositivo real. No hay push ni merge.
+
+### Trabajo realizado
+
+- El gateway de Drive (`DriveAppDataRemoteGateway`) incluye ahora en `DriveHttpException` el método HTTP, la ruta segura de la URL (sin query/parámetros) y un fragmento truncado del cuerpo de error de Drive para diagnóstico.
+- La UI de sincronización muestra ese detalle seguro en el banner de error.
+- Se actualizó la prueba unitaria de clasificación de errores para el nuevo formato de detalle.
+
+### Archivos modificados
+
+| Archivo | Cambio |
+|---|---|
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/DriveAppDataRemoteGateway.kt` | Detalle seguro de error HTTP (método/ruta/cuerpo truncado) |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/library/LibraryViewModel.kt` | Muestra mensaje de `DriveHttpException` en el detalle |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/ui/library/LibraryViewModelSyncStatusTest.kt` | Expectativa ajustada al nuevo detalle |
+| `docs/SEGUIMIENTO.md` | Este registro |
+
+### Comprobaciones ejecutadas
+
+Todos los comandos se ejecutaron desde `mobile/`.
+
+| Comprobación | Método | Resultado |
+|---|---|---|
+| Pruebas unitarias Android (sync/estado) | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.ui.library.LibraryViewModelSyncStatusTest" --tests "com.yukiteka.android.data.sync.DriveAppDataRemoteGatewayTest" --console=plain --no-daemon` | BUILD SUCCESSFUL (pruebas seleccionadas en verde) |
+| Pruebas completas shared + Android | `.\gradlew.bat :app:shared:test :app:android:testDebugUnitTest --console=plain --no-daemon` | BUILD SUCCESSFUL (104 + 45 pruebas, 0 fallos) |
+| Build de depuración | `.\gradlew.bat :app:android:assembleDebug --console=plain --no-daemon` | BUILD SUCCESSFUL, APK generado |
+
+### Pendiente
+
+- Compilar APK debug con este diagnóstico e instalarlo en el dispositivo real.
+- Repetir “Sync Drive” y capturar el detalle completo mostrado (método/ruta/cuerpo) para identificar la petición Drive que devuelve HTTP 400.
+- Aplicar corrección específica según el detalle y revalidar.
+- Smoke test real de Drive (D-043) y validación de 2 instalaciones Android (§3.3 de `docs/SYNC.md`).
+
+---
+
 ## 2026-12-14 — Ampliación 2b: alta masiva y ordenación de volúmenes
 
 **Estado:** Mejoras de UX implementadas y verificadas en la rama `app/Modelo-Colecciones`. Pendiente de revisión y aprobación antes de iniciar la Fase 3. No hay push ni merge.
