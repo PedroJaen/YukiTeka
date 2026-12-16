@@ -320,7 +320,7 @@ Casos cubiertos por las pruebas nuevas:
 
 Pendiente:
 
-- Smoke test real de `appDataFolder` con cuenta Google (D-043).
+- Smoke test real de `appDataFolder` con cuenta Google (D-043). No ejecutable desde el entorno de trabajo: `adb devices` sin dispositivos y sin acceso a la cuenta Google; se entrega checklist guiado al usuario.
 - Validación real entre dos instalaciones/dispositivos Android.
 - Pruebas instrumentadas de sincronización y del flujo Google; `connectedDebugAndroidTest` no se ejecutó en este slice.
 - Versión futura no soportada, doble borrado, documento grande y paridad con la web.

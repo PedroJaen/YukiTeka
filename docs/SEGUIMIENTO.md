@@ -550,7 +550,7 @@ Todos los comandos se ejecutaron desde `mobile/`.
 
 ### Pendiente
 
-- Ejecutar el smoke test real de Drive (D-043): crear/editar/borrar, sincronizar y verificar `appDataFolder`.
+- Ejecutar el smoke test real de Drive (D-043): crear/editar/borrar, sincronizar y verificar `appDataFolder`. No se pudo lanzar desde este entorno: `adb devices` no muestra dispositivos y no hay acceso a la cuenta Google; se entrega checklist guiado al usuario.
 - Validar sincronización entre dos instalaciones Android reales (§3.3 de `docs/SYNC.md`).
 - Si aparece otro error, pulsar **Copiar detalle** y pegar el contenido completo para diagnosticarlo.
 
