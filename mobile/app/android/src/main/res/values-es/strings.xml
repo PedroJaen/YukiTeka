@@ -11,6 +11,7 @@
     <string name="action_back">Atrás</string>
     <string name="action_retry">Reintentar</string>
     <string name="action_clear">Borrar</string>
+    <string name="action_copy_error_detail">Copiar detalle</string>
     <string name="action_clear_filters">Borrar filtros</string>
     <string name="action_sync">Sincronizar</string>
     <string name="action_syncing">Sincronizando…</string>

@@ -220,8 +220,7 @@ class DriveAppDataRemoteGateway(
         }
         val body = runCatching { connection.errorStream?.bufferedReader()?.use(BufferedReader::readText) }
             .getOrNull()
-            ?.replace(Regex("\\s+"), " ")
-            ?.take(180)
+            ?.take(MAX_ERROR_BODY_CHARS)
         val detail = listOfNotNull(method, safeUrl(url), body?.takeIf { it.isNotBlank() }).joinToString(" ")
         throw DriveHttpException(code, "Drive request failed with HTTP $code: $detail", retryDelay(connection, 0L).takeIf { it > 0 })
     }
@@ -262,6 +261,7 @@ class DriveAppDataRemoteGateway(
         const val FILE_FIELDS = "id,name,modifiedTime,md5Checksum,size"
         const val MAX_BACKOFF_MS = 30_000L
         const val MAX_RETRY_AFTER_MS = 30_000L
+        const val MAX_ERROR_BODY_CHARS = 4_000
         const val DEFAULT_FILE_NAME = "library.json"
         const val DEFAULT_BASE_URL = "https://www.googleapis.com/drive/v3"
         const val DEFAULT_UPLOAD_BASE_URL = "https://www.googleapis.com/upload/drive/v3"

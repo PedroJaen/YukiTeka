@@ -517,18 +517,23 @@ Desglose instrumentado: `DatabasePersistenceTest` 1, `DatabaseSchemaTest` 2, `Pu
 
 ### Trabajo realizado
 
-- El gateway de Drive (`DriveAppDataRemoteGateway`) incluye ahora en `DriveHttpException` el método HTTP, la ruta segura de la URL (sin query/parámetros) y un fragmento truncado del cuerpo de error de Drive para diagnóstico.
-- La UI de sincronización muestra ese detalle seguro en el banner de error.
-- Se actualizó la prueba unitaria de clasificación de errores para el nuevo formato de detalle.
+- El gateway de Drive (`DriveAppDataRemoteGateway`) incluye ahora en `DriveHttpException` el método HTTP, la ruta segura de la URL (sin query/parámetros) y el cuerpo de error de Drive (hasta 4000 caracteres) para diagnóstico.
+- La UI de sincronización muestra ese detalle seguro en el banner de error, permite seleccionarlo y añade un botón **Copiar detalle** para pegarlo en otro sitio.
+- Se actualizaron las pruebas unitarias de clasificación de errores y del gateway para comprobar que el cuerpo del error se conserva íntegro para copiarlo.
+- Se actualizaron `README.md`, `docs/SYNC.md` y `docs/TESTING.md` con el estado real.
 
 ### Archivos modificados
 
 | Archivo | Cambio |
 |---|---|
-| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/DriveAppDataRemoteGateway.kt` | Detalle seguro de error HTTP (método/ruta/cuerpo truncado) |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/data/sync/DriveAppDataRemoteGateway.kt` | Detalle seguro de error HTTP (método/ruta/cuerpo de error conservado) |
 | `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/library/LibraryViewModel.kt` | Muestra mensaje de `DriveHttpException` en el detalle |
-| `mobile/app/android/src/test/kotlin/com/yukiteka/android/ui/library/LibraryViewModelSyncStatusTest.kt` | Expectativa ajustada al nuevo detalle |
-| `docs/SEGUIMIENTO.md` | Este registro |
+| `mobile/app/android/src/main/kotlin/com/yukiteka/android/ui/library/LibraryScreen.kt` | Detalle seleccionable y botón Copiar detalle |
+| `mobile/app/android/src/main/res/values/strings.xml` | Cadena `action_copy_error_detail` |
+| `mobile/app/android/src/main/res/values-es/strings.xml` | Cadena `action_copy_error_detail` |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/data/sync/DriveAppDataRemoteGatewayTest.kt` | Prueba de cuerpo de error copiable |
+| `mobile/app/android/src/test/kotlin/com/yukiteka/android/ui/library/LibraryViewModelSyncStatusTest.kt` | Detalle largo conservado en el estado de la UI |
+| `README.md`, `docs/SYNC.md`, `docs/TESTING.md`, `docs/SEGUIMIENTO.md` | Documentación actualizada |
 
 ### Comprobaciones ejecutadas
 
@@ -537,13 +542,14 @@ Todos los comandos se ejecutaron desde `mobile/`.
 | Comprobación | Método | Resultado |
 |---|---|---|
 | Pruebas unitarias Android (sync/estado) | `.\gradlew.bat :app:android:testDebugUnitTest --tests "com.yukiteka.android.ui.library.LibraryViewModelSyncStatusTest" --tests "com.yukiteka.android.data.sync.DriveAppDataRemoteGatewayTest" --console=plain --no-daemon` | BUILD SUCCESSFUL (pruebas seleccionadas en verde) |
-| Pruebas completas shared + Android | `.\gradlew.bat :app:shared:test :app:android:testDebugUnitTest --console=plain --no-daemon` | BUILD SUCCESSFUL (104 + 45 pruebas, 0 fallos) |
+| Pruebas completas shared + Android | `.\gradlew.bat :app:shared:test :app:android:testDebugUnitTest --console=plain --no-daemon` | BUILD SUCCESSFUL (104 + 46 pruebas, 0 fallos) |
+| Lint de depuración | `.\gradlew.bat :app:android:lintDebug --console=plain --no-daemon` | BUILD SUCCESSFUL: 0 errores, 2 avisos (`OldTargetApi`, `GradleDependency`) |
 | Build de depuración | `.\gradlew.bat :app:android:assembleDebug --console=plain --no-daemon` | BUILD SUCCESSFUL, APK generado |
 
 ### Pendiente
 
-- Compilar APK debug con este diagnóstico e instalarlo en el dispositivo real.
-- Repetir “Sync Drive” y capturar el detalle completo mostrado (método/ruta/cuerpo) para identificar la petición Drive que devuelve HTTP 400.
+- Instalar el APK debug con este diagnóstico en el dispositivo real.
+- Repetir “Sync Drive”, pulsar **Copiar detalle** y pegar el contenido completo para identificar la petición Drive que devuelve HTTP 400.
 - Aplicar corrección específica según el detalle y revalidar.
 - Smoke test real de Drive (D-043) y validación de 2 instalaciones Android (§3.3 de `docs/SYNC.md`).
 

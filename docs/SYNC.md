@@ -182,6 +182,7 @@ La interfaz muestra:
 - Mensaje de éxito con el número de conflictos.
 - Lista expandible de conflictos con título conservado, título de la copia y motivo.
 - Mensajes específicos para autorización, conflicto remoto, red, datos inválidos y error desconocido.
+- Detalle seguro de fallos HTTP (método, ruta sin query y cuerpo de error truncado a 4000 caracteres), seleccionable y con botón **Copiar detalle** para enviarlo durante las pruebas.
 
 Todavía no hay indicador persistente de "cambios pendientes" ni modo solo lectura visible para versiones futuras.
 

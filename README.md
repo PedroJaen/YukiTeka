@@ -124,7 +124,7 @@ En implementación en la Fase 3 (rama `app/Fase-3-Sincronizacion-Drive`):
 - Control de concurrencia con ETag/`If-Match`.
 - Reintentos con retroceso exponencial acotado para 408/429/5xx.
 - WorkManager: sincronización periódica y tras autorización.
-- Detalle de conflictos y errores en la interfaz.
+- Detalle de conflictos y errores en la interfaz; el detalle HTTP es seleccionable y copiable.
 
 Todavía no se ha validado con una cuenta Google real ni entre dos dispositivos reales. La compatibilidad Android/web de `appDataFolder` sigue siendo un supuesto pendiente de prueba.
 

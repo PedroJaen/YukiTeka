@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -169,6 +170,21 @@ class DriveAppDataRemoteGatewayTest {
         assertTrue(error is DriveHttpException)
         assertEquals(401, (error as DriveHttpException).statusCode)
         assertTrue(tokenProvider.cleared)
+    }
+
+    @Test
+    fun errorBodyIsAvailableForCopying() = runBlocking {
+        val marker = "END_OF_DRIVE_ERROR"
+        val body = """{"error":{"message":"${"A".repeat(250)}$marker"}}"""
+        server.createContext("/files") { exchange -> respond(exchange, 400, body) }
+
+        val error = runCatching { gateway().read() }.exceptionOrNull()
+
+        assertTrue(error is DriveHttpException)
+        val message = (error as DriveHttpException).message.orEmpty()
+        assertTrue(message.contains(marker))
+        assertTrue(message.contains("GET $baseUrl/files"))
+        assertFalse(message.contains("q="))
     }
 
     @Test

@@ -61,5 +61,9 @@ class LibraryViewModelSyncStatusTest {
         val http = syncStatusFrom(Result.failure(DriveHttpException(400, "bad request")))
         assertEquals(SyncFailure.UNKNOWN, http.failure)
         assertEquals("DriveHttpException HTTP 400: bad request", http.detail)
+
+        val longBody = "{\"error\":\"${"A".repeat(250)}END_OF_DRIVE_ERROR\"}"
+        val copyable = syncStatusFrom(Result.failure(DriveHttpException(400, longBody)))
+        assertTrue(copyable.detail!!.contains("END_OF_DRIVE_ERROR"))
     }
 }

@@ -11,6 +11,7 @@
     <string name="action_back">Back</string>
     <string name="action_retry">Retry</string>
     <string name="action_clear">Clear</string>
+    <string name="action_copy_error_detail">Copy detail</string>
     <string name="action_clear_filters">Clear filters</string>
     <string name="action_remove">Remove</string>
     <string name="action_sync">Sync</string>

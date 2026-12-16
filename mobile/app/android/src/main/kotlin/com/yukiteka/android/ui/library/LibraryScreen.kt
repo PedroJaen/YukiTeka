@@ -1,7 +1,10 @@
 package com.yukiteka.android.ui.library
 
+import android.content.ClipData
+import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -213,11 +217,14 @@ private fun SyncStatusBanner(
     onClear: () -> Unit,
 ) {
     var conflictsExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val clipboardLabel = stringResource(R.string.app_name)
     val message = if (status.success) {
         successMessage
     } else {
         stringResource(failureMessage(status.failure))
     }
+    val detail = status.detail.takeIf { !status.success && !it.isNullOrBlank() }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -236,16 +243,30 @@ private fun SyncStatusBanner(
                         style = MaterialTheme.typography.bodySmall,
                         color = if (status.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                     )
-                    if (!status.success && status.detail != null) {
-                        Text(
-                            text = status.detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if (detail != null) {
+                        SelectionContainer {
+                            Text(
+                                text = detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
-                TextButton(onClick = onClear) {
-                    Text(stringResource(R.string.action_clear))
+                Column {
+                    TextButton(onClick = onClear) {
+                        Text(stringResource(R.string.action_clear))
+                    }
+                    if (detail != null) {
+                        TextButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText(clipboardLabel, detail))
+                            },
+                        ) {
+                            Text(stringResource(R.string.action_copy_error_detail))
+                        }
+                    }
                 }
             }
             if (status.conflictDetails.isNotEmpty()) {
